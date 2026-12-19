@@ -18,7 +18,7 @@
 (()=>{
 const cv=document.getElementById('world'),c=cv.getContext('2d'),$=id=>document.getElementById(id);
 const TILE=54,MW=42,MH=34;let zone='lobby',x=5,y=6,skin='#d9b66f',orn='none',coins=0,kills=0,missionTalk=false,zoom=1,playerName='王将';
-const remote=new Map(),rooms=new Map();let peer=null,hub=false,hubConn=null,hubId='nandemo-shogi-public-lobby-v1',connections=new Set(),myId='local-'+Math.random().toString(36).slice(2,9);
+const remote=new Map(),rooms=new Map();let peer=null,hub=false,hubConn=null,hubId='nandemo-shogi-dungeon-world-v2',connections=new Set(),myId='local-'+Math.random().toString(36).slice(2,9);
 const world=Array.from({length:MH},()=>Array(MW).fill(1));
 function carve(x,y,w,h){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(i>0&&j>0&&i<MW-1&&j<MH-1)world[j][i]=0}
 function corridor(x1,y1,x2,y2){let x=x1,y=y1;while(x!==x2){world[y][x]=0;x+=Math.sign(x2-x)}while(y!==y2){world[y][x]=0;y+=Math.sign(y2-y)}}
