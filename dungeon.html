@@ -562,7 +562,7 @@ function trailSpawn(x,y){const l=P.look,tr=l.trail;if(!tr)return;const n=tr===4?
 const D3=40;let lastT=0,gt=0,hits=[];
 const colP=c=>{if(c[0]==='#'){const m=parseInt(c.slice(1),16);return[m>>16,(m>>8)&255,m&255]}const a=c.match(/[\d.]+/g);return[+a[0],+a[1],+a[2]]};
 function shade(c,a){const[r,g,b]=colP(c),f=v=>clamp(Math.round(v*(1+a)),0,255);return'rgb('+f(r)+','+f(g)+','+f(b)+')'}
-function proj(x,y,z=0){const sn=Math.sin(cam.tilt),cs=Math.cos(cam.tilt),dx=x-cam.x,dy=y-cam.y,s=cam.zoom*D3/(D3-(dy*sn+z*cs));return[view.w/2+dx*s,view.h*.56+(dy*cs-z*sn)*s]}
+function proj(x,y,z=0){const sn=Math.sin(cam.tilt),cs=Math.cos(cam.tilt),dx=x-cam.x,dy=y-cam.y,s=cam.zoom*D3/Math.max(6,D3-(dy*sn+z*cs));return[view.w/2+dx*s,view.h*.56+(dy*cs-z*sn)*s]}
 function groundAt(px,py){const sn=Math.sin(cam.tilt),cs=Math.cos(cam.tilt),v=py-view.h*.56,den=cs*cam.zoom*D3+v*sn;if(den<=1)return[cam.x,cam.y-30];const dy=v*D3/den,s=cam.zoom*D3/(D3-dy*sn);return[cam.x+(px-view.w/2)/s,cam.y+dy]}
 function fillP(pts,col,line,lw){ctx.beginPath();for(let i=0;i<pts.length;i++)i?ctx.lineTo(pts[i][0],pts[i][1]):ctx.moveTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=col;ctx.fill();if(line){ctx.strokeStyle=line;ctx.lineWidth=lw||1;ctx.stroke()}}
 const sq=(x,y,z,m=0)=>[proj(x+m,y+m,z),proj(x+1-m,y+m,z),proj(x+1-m,y+1-m,z),proj(x+m,y+1-m,z)];
