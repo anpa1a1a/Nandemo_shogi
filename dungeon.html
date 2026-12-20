@@ -291,7 +291,8 @@ function genLobby(){
   {id:'quest',x:cx+7,y:10,ch:'金',n:'依頼人・金子',col:'#d6b04a',role:'依頼'},
   {id:'shop',x:cx+9,y:17,ch:'飛',n:'商人・飛助',col:'#c0604d',role:'商店'},
   {id:'rooms',x:cx+4,y:h-8,ch:'玉',n:'受付・玉江',col:'#e6a0b8',role:'ルーム'},
-  {id:'smith',x:cx-9,y:17,ch:'角',n:'鍛冶師・角蔵',col:'#8a68b8',role:'鍛冶'}];
+  {id:'smith',x:cx-9,y:17,ch:'角',n:'鍛冶師・角蔵',col:'#8a68b8',role:'鍛冶'},
+  {id:'army',x:cx+9,y:17,ch:'桂',n:'出陣係・桂吾',col:'#4aa86a',role:'駒軍団'}];
  return{w,h,T,Rg,rooms:[],ents:[],items:[],traps:new Map(),up:{x:cx,y:h-4},down:{x:cx,y:3},spawn:{x:cx,y:h-5},npcs,secretRooms:0,seeds:[],lobby:true}}
 </script>
 <script>
@@ -841,13 +842,14 @@ $('vnlog').onclick=ev=>{ev.stopPropagation();const old=$('mbody').innerHTML;cons
 ACT.logClose=()=>{$('modal').classList.remove('on');modalOpen=false;return false};
 
 /* ---------- NPC ---------- */
-const NPCH={guide:{n:'案内人・歩之進',ch:'歩',col:'#8fa6c8'},deco:{n:'装飾師・銀次郎',ch:'銀',col:'#cfd6e0',metal:'#dfe6ee'},quest:{n:'依頼人・金子',ch:'金',col:'#d6b04a',crown:1},shop:{n:'商人・飛助',ch:'飛',col:'#c0604d'},smith:{n:'鍛冶師・角蔵',ch:'角',col:'#8a68b8'},rooms:{n:'受付・玉江',ch:'玉',col:'#e6a0b8',crown:1},sys:{n:'？？？',ch:'王',col:'#d8c28a'}};
+const NPCH={army:{n:'出陣係・桂吾',ch:'桂',col:'#4aa86a'},guide:{n:'案内人・歩之進',ch:'歩',col:'#8fa6c8'},deco:{n:'装飾師・銀次郎',ch:'銀',col:'#cfd6e0',metal:'#dfe6ee'},quest:{n:'依頼人・金子',ch:'金',col:'#d6b04a',crown:1},shop:{n:'商人・飛助',ch:'飛',col:'#c0604d'},smith:{n:'鍛冶師・角蔵',ch:'角',col:'#8a68b8'},rooms:{n:'受付・玉江',ch:'玉',col:'#e6a0b8',crown:1},sys:{n:'？？？',ch:'王',col:'#d8c28a'}};
 async function talkTo(n){if(dialogOpen||modalOpen)return;const w=NPCH[n.id];path=null;
  if(n.id==='guide')await guideTalk(w);
  else if(n.id==='deco'){await vn(w,P.flags.decoMet?'おや、いらっしゃい。今日はどう飾りましょう？':'私は装飾師の銀次郎。あなたの「王」を飾るのが仕事です。形は変えられませんが、色も艶も、オーラまで思いのままですよ。',null,'smile');P.flags.decoMet=1;endTalk();screen(decoScreen,'deco')}
  else if(n.id==='quest'){const c=await vn(w,'依頼が溜まっておる。腕に覚えがあるなら、受けていかんか。',['依頼を見る','やめる']);endTalk();if(c===0)screen(questScreen,'quest')}
  else if(n.id==='shop'){await vn(w,'いらっしゃい！ 薬も爆弾も駒も、お代さえあれば何でも。不要な駒の買い取りもやってるぜ。',null,'smile');endTalk();shopStock();screen(shopScreen,'shop')}
  else if(n.id==='rooms'){await vn(w,'ここは公開ロビーの対局受付です。将棋のルームを作ったり、募集中の部屋に参加したりできますよ。将棋のロビーにいる人とも、同じ名簿とチャットでつながっています。',null,'smile');endTalk();screen(roomsScreen,'rooms')}
+ else if(n.id==='army'){const c=await vn(w,'出陣だ！ 将棋盤から駒を呼び出して、王様が連れて行き、投げて戦うのだ。ボスは手強いぞ。',['駒軍団へ出陣','やめる'],'smile');endTalk();if(c===0)ACT.army()}
  else if(n.id==='smith'){await vn(w,'駒を鍛えたいのか。強化、成り、そして修行……金は取るが、腕は確かだ。',null,'think');endTalk();screen(smithScreen,'smith')}
  endTalk()}
 async function guideTalk(w){
@@ -952,16 +954,23 @@ $('chsend').onclick=chatSend;$('chin').addEventListener('keydown',e=>{if(e.key==
 const whereLabel=o=>o.where==='shogi'?'将棋ロビー':o.where==='plaza'?'広場':'地下'+o.floor+'階';
 function roomsHtml(){const ids=Object.keys(net.others),rooms=LobbyNet.roomList();
  let h=`<p class="muted">公開ロビー: <b>${esc(net.status)}</b>${LobbyNet.hub?'（この端末が中継中）':''}／ロビーにいる人 ${ids.length+1}人: ${esc(P.name)}(あなた)${ids.map(i=>'、'+esc(net.others[i].name)+'<small>('+whereLabel(net.others[i])+')</small>').join('')}</p>`;
- h+=`<div class="row"><button class="gold" data-a="roomHost">対局ルームを作成（将棋・最大4人）</button><button data-a="shogiLobby">将棋の公開ロビーを開く</button></div><h3>募集中のルーム</h3><div class="grid">`;
+ h+=`<div class="row"><button class="gold" data-a="roomHost">対局ルームを作成（将棋・最大4人）</button><button data-a="army">駒軍団（ピクミン風）へ出陣</button></div><h3>募集中のルーム</h3><div class="grid">`;
  h+=rooms.map(r=>{const w=r.status==='waiting'&&Number(r.players)<4;return`<div class="card"><b>${esc(String(r.hostName||'ホスト'))}</b><small>将棋・${r.status==='playing'?'対局中':w?'募集中':'満員'}・${Number(r.players)||1}/${Number(r.maxPlayers)||4}人</small><button data-a="roomJoin" data-v="${esc(r.roomCode)}" ${w?'':'disabled'} style="margin-top:5px">${w?'参加する':'参加不可'}</button></div>`}).join('')||'<small class="muted">公開ルームはありません。作成すると、将棋側のロビーにも表示されます。</small>';
- return h+'</div><p class="muted">※ ルーム作成・参加では将棋ページ(index.html)へ移動し、対局はそこで行います。通信は未検証の試験機能です。</p>'}
+ return h+'</div><p class="muted">※ ルーム作成・参加はこの画面の上に将棋の対局画面を重ねて開きます（ロビーの名簿・チャットはそのまま）。通信は未検証の試験機能です。</p>'}
 function onlineHtml(){let h=roomsHtml();const ids=Object.keys(net.others).filter(i=>net.others[i].where!=='shogi');
  h+='<h3>駒の贈り物（取引）</h3>';if(!ids.length)return h+'<p class="muted">広場・迷宮にいる他のプレイヤーはいません。</p>';
  return h+ids.map(id=>{const o=net.others[id];return`<div class="card" style="margin-bottom:6px"><b>${esc(o.name||'?')}</b><small>${whereLabel(o)}</small><div class="row" style="margin-top:5px"><select id="g_${esc(id)}" style="max-width:55%;background:#0e141d;color:#fff;border-radius:8px;padding:6px">${P.bag.map(it=>`<option value="${it.id}">${itemName(it)}</option>`).join('')||'<option value="">贈れる駒なし</option>'}</select><button data-a="gift" data-v="${esc(id)}">贈る</button></div></div>`}).join('')}
 function roomsScreen(){return`<h2>対局ルーム受付</h2>`+roomsHtml()+`<div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-a="close">閉じる</button></div>`}
-ACT.roomHost=()=>{saveGame();location.href='./index.html?host=1';return false};
-ACT.roomJoin=v=>{saveGame();location.href='./index.html?room='+encodeURIComponent(v);return false};
-ACT.shogiLobby=()=>{saveGame();location.href='./index.html?lobby=1';return false};
+let matchRooms=new Set();
+function openMatch(q){saveGame();let o=document.getElementById('matchov');if(!o){o=document.createElement('div');o.id='matchov';o.style.cssText='position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column';o.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#151d29;border-bottom:1px solid #4a5c72"><b style="color:#e8c46a;flex:1">対局（ロビー内）</b><button id="matchx">× 閉じてロビーへ戻る</button></div><iframe id="matchf" style="flex:1;border:0;width:100%;background:#101418" allow="clipboard-write"></iframe>';document.body.appendChild(o);o.querySelector('#matchx').onclick=closeMatch}
+ o.style.display='flex';document.getElementById('matchf').src='./index.html?embed=1&'+q;dialogOpen=true}
+function closeMatch(){const o=document.getElementById('matchov');if(o){o.style.display='none';document.getElementById('matchf').src='about:blank'}for(const c of matchRooms)try{LobbyNet.removeRoom(c)}catch(e){}matchRooms.clear();dialogOpen=false}
+addEventListener('message',e=>{const d=e.data;if(!d||typeof d!=='object'||d.kg==null)return;const f=document.getElementById('matchf');if(!f||e.source!==f.contentWindow)return;
+ if(d.kg==='room'&&d.room&&typeof d.room.roomCode==='string'){matchRooms.add(d.room.roomCode);LobbyNet.publishRoom(d.room)}
+ else if(d.kg==='roomdel'&&typeof d.code==='string'){matchRooms.delete(d.code);LobbyNet.removeRoom(d.code)}});
+ACT.roomHost=()=>{openMatch('host=1');return false};
+ACT.roomJoin=v=>{openMatch('room='+encodeURIComponent(v));return false};
+ACT.army=()=>{saveGame();location.href='./kogun.html';return false};
 ACT.gift=(id)=>{const sel=document.getElementById('g_'+id);if(!sel||!sel.value)return;const f=findItem(sel.value);if(!f||f.where!=='bag')return;
  P.bag.splice(f.i,1);netSend({t:'gift',to:id,item:{kind:f.it.kind,lv:f.it.lv},from:P.name,id:net.id});saveGame();msg('贈りました: '+itemName(f.it))};
 
