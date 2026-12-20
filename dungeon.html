@@ -109,22 +109,33 @@ const EN={
  archer:{ch:'弓',n:'弓兵',hp:7,atk:4,def:0,xp:6,col:'#4f8a6a',step:D8,shoot:5},
  bomber:{ch:'爆',n:'爆弾兵',hp:5,atk:5,def:0,xp:5,col:'#a0603a',step:D8,boom:1},
  ghost:{ch:'霊',n:'幽霊',hp:9,atk:5,def:0,xp:9,col:'#7a8fb0',step:D8,phase:1},
- queen:{ch:'后',n:'女王',hp:18,atk:8,def:2,xp:16,col:'#b04a7a',slide:{d:D8,r:6}},
+ queen:{ch:'后',n:'クイーン',hp:18,atk:8,def:2,xp:16,col:'#b04a7a',slide:{d:D8,r:6},vis:'chess',cp:'Q'},
+ cpawn:{ch:'P',n:'ポーン',hp:7,atk:4,def:0,xp:4,col:'#2d2d36',step:ORTH,vis:'chess',cp:'P'},
+ cknight:{ch:'N',n:'ナイト',hp:10,atk:6,def:0,xp:7,col:'#2d2d36',leap:1,vis:'chess',cp:'N'},
+ cbishop:{ch:'B',n:'ビショップ',hp:11,atk:6,def:0,xp:9,col:'#2d2d36',slide:{d:DIAG,r:7},vis:'chess',cp:'B'},
+ crook:{ch:'R',n:'ルーク',hp:14,atk:7,def:1,xp:11,col:'#2d2d36',slide:{d:ORTH,r:7},vis:'chess',cp:'R'},
+ stone:{ch:'碁',n:'碁石',hp:16,atk:5,def:3,xp:8,col:'#22252c',step:ORTH,slow:1,vis:'go'},
+ disc:{ch:'反',n:'リバーシ石',hp:8,atk:5,def:0,xp:7,col:'#2f6b4a',step:D8,disc:1,vis:'disc'},
+ die:{ch:'賽',n:'サイコロ兵',hp:9,atk:3,def:0,xp:6,col:'#f4f1ea',step:D8,die:1,vis:'die'},
+ dice:{ch:'賽',n:'三賽の王',hp:90,atk:8,def:2,xp:90,col:'#f4f1ea',boss:1,dice:1,vis:'dice'},
+ chessq:{ch:'Q',n:'黒のクイーン',hp:150,atk:11,def:3,xp:150,col:'#2d2d36',boss:1,slide:{d:D8,r:7},summon:'cpawn',vis:'chess',cp:'Q'},
+ gosei:{ch:'碁',n:'碁聖',hp:170,atk:10,def:6,xp:170,col:'#22252c',boss:1,step:D8,summon:'stone',vis:'gosei'},
+ reversi:{ch:'反',n:'リバーシの魔王',hp:200,atk:14,def:4,xp:260,col:'#2f6b4a',boss:1,slide:{d:D8,r:5},summon:'disc',vis:'rev'},
  boss1:{ch:'金',n:'金将の番人',hp:70,atk:8,def:3,xp:60,col:'#c9a23a',step:D8,boss:1,summon:1},
  boss2:{ch:'龍',n:'飛龍',hp:130,atk:12,def:4,xp:140,col:'#b8453a',slide:{d:ORTH,r:8},step:DIAG,boss:1,summon:1},
  boss3:{ch:'竜',n:'竜王',hp:220,atk:17,def:6,xp:300,col:'#7a3fb0',slide:{d:D8,r:7},leap:1,boss:1,summon:1}};
-const POOL=[['pawn',1,10],['bomber',2,3],['lance',2,5],['knight',3,5],['archer',3,4],['silver',4,4],['bishop',4,4],['gold',5,3],['ghost',5,3],['rook',6,4],['queen',8,3]];
+const POOL=[['pawn',1,10],['cpawn',1,5,'chess'],['die',2,3,'sugoroku'],['bomber',2,3],['lance',2,5],['knight',3,5],['cknight',3,4,'chess'],['archer',3,4],['stone',3,3,'go'],['silver',4,4],['bishop',4,4],['cbishop',4,3,'chess'],['gold',5,3],['ghost',5,3],['disc',5,3,'reversi'],['crook',5,3,'chess'],['rook',6,4],['queen',8,3,'chess']];
 function mkEnemy(type,x,y,f,id){const b=EN[type],s=1+.22*(f-1);
  const hp=Math.round(b.hp*s);return{id,type,x,y,dx:x,dy:y,hp,mhp:hp,atk:b.atk+Math.floor((f-1)*.7),def:b.def+Math.floor((f-1)/3),asleep:true,alert:0,flash:0,cd:0}}
 
 /* ---------- 階層テーマ ---------- */
 const THEMES=[
- {n:'歩の地下墓所',f1:'#4b505c',f2:'#444955',w:'#838c9d',wf:'#575f6e',acc:'#aab3c4'},
- {n:'香の石窟',f1:'#5c4b3a',f2:'#54443a',w:'#9a7f5f',wf:'#6a5540',acc:'#d8b685'},
- {n:'桂の氷穴',f1:'#3f5568',f2:'#394e60',w:'#8fb4d0',wf:'#5a7e9c',acc:'#bfe3ff'},
- {n:'竜の火窟',f1:'#5e3b3b',f2:'#553535',w:'#a86a5a',wf:'#6e3d36',acc:'#ffb08a'}];
+ {n:'チェス盤の間',board:'chess',f1:'#ece2cb',f2:'#8f6e52',edge:'#5a4332',w:'#cfc8b8',wf:'#8d8676',w2:'#4c4844',wf2:'#2b2825',acc:'#f3ecd8'},
+ {n:'碁盤の間',board:'go',f1:'#e7c47c',f2:'#e2bd72',edge:'#8a5f2a',w:'#4d5361',wf:'#272c35',w2:'#e8e4da',wf2:'#b3ad9f',acc:'#ffe3a1'},
+ {n:'リバーシ盤の間',board:'reversi',f1:'#2f8250',f2:'#2a7849',edge:'#1d4a30',w:'#33443b',wf:'#18211d',w2:'#e9efe9',wf2:'#aab7ae',acc:'#bfe8cf'},
+ {n:'双六盤の間',board:'sugoroku',f1:'#fbf4de',f2:'#f1e6c2',edge:'#c8b27e',w:'#e0604f',wf:'#a53a30',w2:'#4f86d9',wf2:'#2f5aa6',acc:'#ffe27a'}];
 const REGSUF=['の入口','の中庭','の外郭','の深部'];
-const LOBBY_THEME={n:'駒の広場',f1:'#8a6a44',f2:'#7e603d',w:'#caa86e',wf:'#8c6e40',acc:'#ffe3a1'};
+const LOBBY_THEME={n:'駒の広場(将棋盤)',board:'shogi',f1:'#e8c47c',f2:'#e3bd72',edge:'#8a5f2a',w:'#a77a3a',wf:'#6e4a1e',w2:'#a77a3a',wf2:'#6e4a1e',acc:'#ffe3a1'};
 const themeOf=f=>f===0?LOBBY_THEME:THEMES[Math.floor((f-1)/3)%4];
 
 /* ---------- 視界(再帰シャドウキャスト) ---------- */
@@ -141,7 +152,8 @@ function fovCast(cx,cy,row,start,end,R,xx,xy,yx,yy,isB,mark){
 function fov(cx,cy,R,isB,mark){mark(cx,cy);for(let o=0;o<8;o++)fovCast(cx,cy,1,1,0,R,MULT[0][o],MULT[1][o],MULT[2][o],MULT[3][o],isB,mark)}
 
 /* ---------- ダンジョン生成 ---------- */
-function bossFor(f){return f%3===0?['boss1','boss2','boss3'][(f/3-1)%3]:null}
+const BOSSES=['dice','chessq','boss2','gosei','boss3','reversi'];
+function bossFor(f){return f%3===0?BOSSES[(f/3-1)%6]:null}
 function genFloor(f){
  const w=64,h=46,rnd=mulberry(hashStr(SEED+':'+f)),ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
  const T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,rooms=[];
@@ -184,7 +196,7 @@ function genFloor(f){
  const ents=[],items=[],traps=new Map();let eid=1;
  const occ=new Set([ix(up.x,up.y),ix(down.x,down.y)]);
  const freeIn=(r)=>{for(let k=0;k<30;k++){const x=rj(r.x,r.x+r.w-1),y=rj(r.y,r.y+r.h-1);if(T[ix(x,y)]===1&&!occ.has(ix(x,y))){occ.add(ix(x,y));return[x,y]}}return null};
- const pool=POOL.filter(p=>p[1]<=f),tw=pool.reduce((s,p)=>s+p[2],0);
+ const bt=THEMES[Math.floor((f-1)/3)%4].board,pool=POOL.filter(p=>p[1]<=f).map(p=>[p[0],p[1],p[2]*(p[3]===bt?3:1)]),tw=pool.reduce((s,p)=>s+p[2],0);
  const pick=()=>{let v=r2()*tw;for(const p of pool){v-=p[2];if(v<=0)return p[0]}return'pawn'};
  for(let i=1;i<order.length;i++){const r=rooms[order[i]],isBossRoom=i===order.length-1&&boss;
   const n=rj(1,2+(f>3?1:0)+(f>7?1:0));
@@ -203,9 +215,9 @@ function genFloor(f){
 /* ---------- 広場(ロビー) ---------- */
 function genLobby(){
  const w=36,h=26,T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,Rg=new Uint8Array(w*h);
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)T[ix(x,y)]=1;
- for(const [x,y] of [[8,6],[27,6],[8,18],[27,18],[14,12],[21,12],[14,9],[21,9]])T[ix(x,y)]=0;
- const cx=w>>1;T[ix(cx,3)]=5;T[ix(w-2,h>>1)]=7;T[ix(w-3,h>>1)]=1;
+ T.fill(1);
+ for(const [x,y] of [[8,6],[27,6],[8,18],[27,18],[14,12],[21,12],[14,9],[21,9]])T[ix(x,y)]=0;   // 将棋盤に立つ大きな駒(飾り)
+ const cx=w>>1;T[ix(cx,3)]=5;T[ix(w-2,h>>1)]=7;
  const npcs=[
   {id:'guide',x:cx-5,y:h-6,ch:'歩',n:'案内人・歩之進',col:'#8fa6c8',role:'案内'},
   {id:'deco',x:6,y:11,ch:'銀',n:'装飾師・銀次郎',col:'#cfd6e0',role:'装飾'},
@@ -300,7 +312,7 @@ function hurtPlayer(dmg,srcName){
  P.hp-=dmg;FX.shake=Math.max(FX.shake,6);FX.flash=.35;P.flash=1;addFloat(P.x,P.y-1,'-'+dmg,'#ff6a5a');burst(P.x,P.y,'#ff5a4d',8);sfx('hurt');
  return dmg}
 function hitEnemy(e,dmg){e.hp-=dmg;e.flash=1;e.asleep=false;e.alert=14;addFloat(e.x,e.y-1,'-'+dmg,'#ffd45a');burst(e.x,e.y,'#ffd45a',6);sfx('hit');
- if(e.hp<=0)killEnemy(e)}
+ if(e.hp<=0){if(EN[e.type].disc&&!e.flipped){e.flipped=true;e.hp=Math.ceil(e.mhp/2);addFloat(e.x,e.y-1.6,'反転!','#bfe8cf');burst(e.x,e.y,'#fff',16);return}killEnemy(e)}}
 function killEnemy(e){e.dead=true;const b=EN[e.type];G.ents=G.ents.filter(x=>x!==e);
  burst(e.x,e.y,b.col,20,3.5);FX.shake=Math.max(FX.shake,b.boss?14:3);
  const xp=Math.round(b.xp*(1+(G.floor-1)*.15));gainXp(xp);
@@ -385,10 +397,12 @@ function enemyPhase(){
   const cheb=Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y));
   if(e.asleep){if(G.V[idx(e.x,e.y)]&&cheb<=7&&Math.random()<.7){e.asleep=false;e.alert=14;addFloat(e.x,e.y-1,'!','#ffcf5a')}else continue}
   if(G.V[idx(e.x,e.y)])e.alert=14;else e.alert--;
-  if(b.summon&&e.alert>0&&++e.cd%6===0){let n=0;for(const [dx,dy] of D8){const x=e.x+dx,y=e.y+dy;if(n<2&&walk(x,y)&&!enemyAt(x,y)&&!(x===P.x&&y===P.y)){const s=mkEnemy('pawn',x,y,G.floor,G.nextEid++);s.asleep=false;s.alert=14;G.ents.push(s);n++;burst(x,y,'#c9a23a',8)}}if(n){addFloat(e.x,e.y-1,'召喚','#ffcf5a');continue}}
+  if(b.summon&&e.alert>0&&++e.cd%6===0){let n=0;for(const [dx,dy] of D8){const x=e.x+dx,y=e.y+dy;if(n<2&&walk(x,y)&&!enemyAt(x,y)&&!(x===P.x&&y===P.y)){const s=mkEnemy(b.summon===1?'pawn':b.summon,x,y,G.floor,G.nextEid++);s.asleep=false;s.alert=14;G.ents.push(s);n++;burst(x,y,'#c9a23a',8)}}if(n){addFloat(e.x,e.y-1,'召喚','#ffcf5a');continue}}
+  if(b.slow&&((e.cd=(e.cd||0)+1)%2===0))continue;
+  if(b.dice){diceAct(e,dist);continue}
   if(b.boom&&cheb<=1){explode(e);continue}
   const R=reach(e),hit=R.find(r=>r.hit);
-  if(hit){const dmg=calcDmg(e.atk,st().def);
+  if(hit){const dmg=calcDmg(b.die?e.atk+Math.floor(Math.random()*6)-2:e.atk,st().def);
    if(hit.fx!==e.x||hit.fy!==e.y){if(!(hit.fx===P.x&&hit.fy===P.y)){e.x=hit.fx;e.y=hit.fy}}
    if(hit.shot){burst(P.x,P.y,'#9fe8a0',6);addFloat(e.x,e.y-1,'射','#9fe8a0')}
    hurtPlayer(dmg,b.n);e.flash=.6;continue}
@@ -400,6 +414,25 @@ function enemyPhase(){
   for(const r of free){const d=dv(r.x,r.y);if(d<bd||(d===bd&&best&&Math.random()<.3)){bd=d;best=r}}
   if(best&&bd<cur+(Math.random()<.05?1:0)){e.x=best.x;e.y=best.y}
   else if(!best&&cur>=999&&free.length&&Math.random()<.3){const r=free[Math.floor(Math.random()*free.length)];e.x=r.x;e.y=r.y}}}
+/* ---- 三賽の王: 3つのサイコロ。次の目は頭上に表示され、1ターン後に発動する ---- */
+function rollDice(){return[1,2,3].map(()=>1+Math.floor(Math.random()*6))}
+function diceKind(n){const[a,b,c]=n,s=a+b+c;if(a===b&&b===c)return{k:'triple',n:'ゾロ目!!',m:2};if(a===b||b===c||a===c)return{k:'pair',n:'ペア：十字攻撃',m:1.2};if(s>=12)return{k:'big',n:'大目：衝撃波',m:1.2};if(s>=8)return{k:'mid',n:'中目：突進',m:1};return{k:'small',n:'小目：回復・召喚',m:0}}
+function lineTiles(e){const o=[];for(const[dx,dy]of ORTH)for(let k=1;k<=10;k++){const x=e.x+dx*k,y=e.y+dy*k;if(!walk(x,y))break;o.push({x,y})}return o}
+function diceThreat(e){if(!e.next)return[];const k=diceKind(e.next).k;if(k==='triple'||k==='pair')return lineTiles(e);if(k==='big'){const o=[];for(let y=e.y-2;y<=e.y+2;y++)for(let x=e.x-2;x<=e.x+2;x++)if(walk(x,y))o.push({x,y});return o}return[]}
+function diceAct(e,dist){const b=EN[e.type],ch=o=>Math.max(Math.abs(o.x-P.x),Math.abs(o.y-P.y));
+ if(!e.next){e.next=rollDice();addFloat(e.x,e.y-1,'サイコロ!','#fff');burst(e.x,e.y,'#fff',12);return}
+ const k=diceKind(e.next),def=st().def;
+ if(k.k==='triple'||k.k==='pair'){const line=lineTiles(e);for(const t of line)if(Math.random()<.6)burst(t.x,t.y,'#ff6a5a',2,2);FX.shake=Math.max(FX.shake,6);
+  if(line.some(t=>t.x===P.x&&t.y===P.y))hurtPlayer(calcDmg(Math.round(e.atk*k.m),def),b.n);else addFloat(e.x,e.y-1,'空振り','#cfd6e0')}
+ else if(k.k==='big'){FX.shake=Math.max(FX.shake,9);for(const t of diceThreat(e))if(Math.random()<.45)burst(t.x,t.y,'#ffb04a',2,2);
+  if(ch(e)<=2)hurtPlayer(calcDmg(Math.round(e.atk*k.m),def),b.n);else addFloat(e.x,e.y-1,'空振り','#cfd6e0')}
+ else if(k.k==='mid'){for(let s=0;s<2;s++){if(ch(e)<=1)break;let best=null,bd=dist[idx(e.x,e.y)]<0?999:dist[idx(e.x,e.y)];
+   for(const[dx,dy]of D8){const x=e.x+dx,y=e.y+dy;if(!walk(x,y)||enemyAt(x,y)||(x===P.x&&y===P.y))continue;const d=dist[idx(x,y)]<0?999:dist[idx(x,y)];if(d<bd){bd=d;best=[x,y]}}
+   if(best){e.x=best[0];e.y=best[1]}}
+  if(ch(e)<=1)hurtPlayer(calcDmg(e.atk,def),b.n)}
+ else{e.hp=Math.min(e.mhp,e.hp+Math.round(e.mhp*.06));addFloat(e.x,e.y-1,'回復','#7dff9a');
+  for(const[dx,dy]of D8){const x=e.x+dx,y=e.y+dy;if(walk(x,y)&&!enemyAt(x,y)&&!(x===P.x&&y===P.y)){const s=mkEnemy('die',x,y,G.floor,G.nextEid++);s.asleep=false;s.alert=14;G.ents.push(s);burst(x,y,'#fff',8);break}}}
+ e.next=rollDice();burst(e.x,e.y,'#fff',10);sfx('wait')}
 function explode(e){burst(e.x,e.y,'#ff9a3a',30,5);FX.shake=10;sfx('boom');
  if(Math.abs(P.x-e.x)<=1&&Math.abs(P.y-e.y)<=1)hurtPlayer(Math.round(calcDmg(e.atk,st().def)*1.4),'爆');
  for(const o of G.ents.slice())if(o!==e&&Math.abs(o.x-e.x)<=1&&Math.abs(o.y-e.y)<=1)hitEnemy(o,6);
@@ -502,14 +535,40 @@ function aura3(x,y,l,r){const a=AURAS[l.aura];if(!a||!a[1])return;const p=.85+.1
  fillP(circ(x,y,.5*p,18).map(q=>proj(q[0],q[1],0)),'rgba('+a[1]+',.22)','rgba('+a[1]+',.7)',2)}
 const stdStand=(l,w,h)=>{const s=lookStyle(l);return{f1:s.f1,f2:s.f2,kanji:'王',kcol:s.kcol,gloss:s.gloss,metal:s.metal,crown:s.crown,wood:true,base:'#ead9b0'}};
 
-function wallBlock(x,y,vis,th){const w=G.w,lob=G.lobby,pillar=lob&&x>1&&y>1&&x<w-2&&y<G.h-2,h=pillar?1.25:lob?.5:.82;
- const top=vis?(pillar?th.acc:th.w):shade(pillar?th.acc:th.w,-.42),side=vis?th.wf:shade(th.wf,-.42),eye=eyeP();
- const isW=(xx,yy)=>{if(xx<0||yy<0||xx>=w||yy>=G.h)return true;const k=yy*w+xx,t=G.T[k];return(t===0||t===2)&&G.E[k]===1};
- if(!isW(x,y+1)){fillP([proj(x,y+1,0),proj(x+1,y+1,0),proj(x+1,y+1,h),proj(x,y+1,h)],side);
-  ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=1;for(let i=1;i<3;i++){const a=proj(x,y+1,h*i/3),b=proj(x+1,y+1,h*i/3);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}}
- if(eye[0]<x&&!isW(x-1,y))fillP([proj(x,y,0),proj(x,y+1,0),proj(x,y+1,h),proj(x,y,h)],shade(side,.12));
- if(eye[0]>x+1&&!isW(x+1,y))fillP([proj(x+1,y+1,0),proj(x+1,y,0),proj(x+1,y,h),proj(x+1,y+1,h)],shade(side,-.2));
- fillP(sq(x,y,h),top,'rgba(0,0,0,.25)');return h}
+function wallBlock(x,y,vis,th){const hh=.72+((x*7+y*13)%3)*.08,alt=((x*3+y*5)&1)===0;
+ const t0=alt?th.w:th.w2,s0=alt?th.wf:th.wf2,top=vis?t0:shade(t0,-.42),side=vis?s0:shade(s0,-.42);
+ fillP(sq(x,y,.006,-.03),'rgba(0,0,0,.3)');            // 盤の上に置かれた影
+ prism(rc(x+.5,y+.5,.92,.92),0,hh,top,side);return hh}
+const PILK=['王','飛','角','金','銀','桂','香','歩'];
+function drawPillar(x,y){const cx=x+.5,cy=y+.5;stand(cx,cy,.42,1.45,{f1:'#f6dda4',f2:'#c99a5a',kanji:PILK[(x*3+y)%8],kcol:'#1b1208',gloss:2,wood:true,t:.3,base:'#8a5a2a',metal:'#f2c94c'})}
+function pipDraw(n,fn,r,col){const L={1:[[0,0]],2:[[-1,1],[1,-1]],3:[[-1,1],[0,0],[1,-1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]}[n]||[];ctx.fillStyle=col;for(const[u,v]of L){const p=fn(u*.6,v*.6);ctx.beginPath();ctx.arc(p[0],p[1],r,0,6.283);ctx.fill()}}
+function dieCube(cx,cy,s,z,n,tint){prism(rc(cx,cy,s,s),z,z+s,tint||'#fbfbf5','#cfcfc2');const r=Math.max(2,cam.zoom*s*.07);
+ pipDraw(n,(u,v)=>proj(cx+u*s*.5,cy+s/2+.001,z+s/2+v*s*.5),r,n===1?'#d0281c':'#222');pipDraw(((n+2)%6)+1,(u,v)=>proj(cx+u*s*.5,cy+v*s*.5,z+s+.001),r,'#222')}
+function chessPiece(cx,cy,kind,col,s){const dk=shade(col,-.4),B=(r,z0,z1,c)=>prism(circ(cx,cy,r*s,12),z0*s,z1*s,c,shade(c,-.35)),R=(ox,oy,w,h,z0,z1,c)=>prism(rc(cx+ox*s,cy+oy*s,w*s,h*s),z0*s,z1*s,c,shade(c,-.35));
+ fillP(circ(cx+.06,cy+.08,.34*s).map(p=>proj(p[0],p[1],0)),'rgba(0,0,0,.3)');B(.32,0,.08,col);
+ if(kind==='P'){B(.13,.08,.38,col);B(.21,.38,.46,col);B(.15,.46,.64,col)}
+ else if(kind==='R'){B(.15,.08,.5,col);R(0,0,.46,.46,.5,.66,col);for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]])R(a*.15,b*.15,.1,.1,.66,.78,dk)}
+ else if(kind==='B'){B(.15,.08,.4,col);B(.21,.4,.52,col);B(.14,.52,.78,col);B(.05,.78,.9,'#f2c94c')}
+ else if(kind==='N'){B(.14,.08,.4,col);R(0,0,.2,.3,.3,.7,col);R(0,.12,.18,.24,.5,.82,col);R(-.05,-.04,.05,.06,.7,.88,dk)}
+ else{B(.16,.08,.55,col);B(.24,.55,.65,col);for(let i=0;i<5;i++){const a=i*1.2566;prism(circ(cx+Math.cos(a)*.2*s,cy+Math.sin(a)*.2*s,.05*s,6),.65*s,.84*s,col,dk)}B(.1,.65,.76,'#f2c94c')}}
+function drawEnemy3D(e,b,cx,cy,fl){const big=b.boss?1.6:1,odd=e.id%2===0;
+ if(b.vis==='chess'){chessPiece(cx,cy,b.cp,fl?'#fff':(b.boss?'#3a2d4a':(odd?'#2d2d36':'#efe8d8')),big);return .9*big}
+ if(b.vis==='go'||b.vis==='gosei'){const g=b.vis==='gosei',n=g?3:1,sc=g?1.5:1,blk=g||odd;fillP(circ(cx+.06,cy+.08,.38*sc).map(p=>proj(p[0],p[1],0)),'rgba(0,0,0,.3)');
+  for(let i=0;i<n;i++)prism(circ(cx,cy,.36*sc,18),i*.2*sc,(i+1)*.2*sc,fl?'#fff':(blk?'#1d2027':'#f4f1ea'),blk?'#000':'#b9b2a4');
+  fillP(circ(cx-.1*sc,cy-.1*sc,.09*sc,8).map(p=>proj(p[0],p[1],n*.2*sc+.001)),'rgba(255,255,255,.35)');
+  if(g)for(const u of[-.15,0,.15])prism(rc(cx+u,cy,.07,.07),n*.2*sc,n*.2*sc+.2,'#f2c94c','#9a6a14');return(n*.2+.2)*sc}
+ if(b.vis==='disc'||b.vis==='rev'){const r=b.vis==='rev',sc=r?1.7:1,fb=!!e.flipped,hov=r?Math.abs(Math.sin(gt*2))*.15:0;fillP(circ(cx+.06,cy+.08,.38*sc).map(p=>proj(p[0],p[1],0)),'rgba(0,0,0,.3)');
+  prism(circ(cx,cy,.36*sc,20),hov,hov+.12*sc,fl?'#fff':(fb?'#f2f0e8':'#1a1a1e'),fb?'#1a1a1e':'#f2f0e8');return .15*sc+hov+.1}
+ if(b.vis==='die'){dieCube(cx,cy,.42,0,e.id%6+1);return .5}
+ if(b.vis==='dice'){const bob=Math.sin(gt*2)*.04;dieCube(cx,cy,.9,bob,(Math.floor(gt*1.5)%6)+1,fl?'#fff':'#fbfbf5');return 1.0}
+ return null}
+function diceFloat(e,cx,cy,z){if(!e.next)return;for(let i=0;i<3;i++){const fx=cx+(i-1)*.46,zz=z+Math.sin(gt*3+i)*.07;dieCube(fx,cy,.32,zz,e.next[i],'#fffdf0')}}
+function boardDeco(x,y,th){const b=th.board;
+ if(b==='go'){ctx.strokeStyle='rgba(30,18,5,.55)';ctx.lineWidth=1.5;const a=proj(x,y+.5,0),c=proj(x+1,y+.5,0),d=proj(x+.5,y,0),e=proj(x+.5,y+1,0);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);ctx.moveTo(d[0],d[1]);ctx.lineTo(e[0],e[1]);ctx.stroke();
+  if(x%6===3&&y%6===3)fillP(circ(x+.5,y+.5,.08,8).map(q=>proj(q[0],q[1],.01)),'#1a1208')}
+ else if(b==='shogi'){if((x%9===3||x%9===6)&&(y%9===3||y%9===6))fillP(circ(x,y,.08,8).map(q=>proj(q[0],q[1],.01)),'#1a1208')}
+ else if(b==='reversi'){const h=(x*73856093^y*19349663)>>>0;if(h%19===0){const blk=(h>>3)&1;prism(circ(x+.5,y+.5,.32,14),0,.07,blk?'#1a1a1e':'#f2f0e8',blk?'#000':'#b9b3a3')}}
+ else if(b==='sugoroku'){const h=(x*73856093^y*19349663)>>>0,m=h%9;if(m<3)fillP(sq(x,y,.005,.1),['rgba(255,110,110,.38)','rgba(110,170,255,.38)','rgba(255,220,100,.5)'][m])}}
 function scenery(x,y,z,vis){const hh=Math.abs(x*7+y*13)%5,cx=x+.5,cy=y+.5,d=vis?0:-.42;
  if(hh===0||hh===3){prism(circ(cx,cy,.07,8),z,z+.25,shade('#8a5a32',d),shade('#6b4424',d));prism(circ(cx,cy,.3,10),z+.25,z+.5,shade('#4f9a45',d),shade('#367030',d));prism(circ(cx,cy,.19,10),z+.5,z+.75,shade('#62b055',d),shade('#43893a',d))}
  else if(hh===2){prism(rc(cx,cy,.55,.45),z,z+.3,shade('#f4ead4',d),shade('#cbbd9c',d));prism(rc(cx,cy,.64,.54),z+.3,z+.44,shade('#d9574a',d),shade('#a53a30',d))}}
@@ -530,13 +589,15 @@ function drawEnt(o){const S=cam.zoom,th=themeOf(G.floor),T_=gt;
  if(o.k==='npc'){const n=o.o,cx=n.x+.5,cy=n.y+.5,h=.95;stand(cx,cy,.3,h,{f1:'#f6dda4',f2:n.col,kanji:n.ch,kcol:'#1b1208',gloss:1,wood:true,base:n.col});
   const p=proj(cx,cy,h+.35);ctx.font='bold '+S*.26+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('💬',p[0],p[1]+Math.sin(T_*4)*3);
   const q=proj(cx,cy+.3,0);lab(n.n,q[0],q[1]+S*.28,'#fff',Math.max(10,S*.2));hits.push({x:n.x,y:n.y,sx:p[0],sy:p[1]+S*.4,r:S*.55});return}
- if(o.k==='en'){const e=o.o;e.dx+=(e.x-e.dx)*.3;e.dy+=(e.y-e.dy)*.3;if(!G.V[idx(e.x,e.y)])return;const b=EN[e.type],big=b.boss?1.5:1,cx=e.dx+.5,cy=e.dy+.5,h=.82*big,bob=e.asleep?0:Math.sin(T_*5+e.id)*.02;
+ if(o.k==='en'){const e=o.o;e.dx+=(e.x-e.dx)*.3;e.dy+=(e.y-e.dy)*.3;if(!G.V[idx(e.x,e.y)])return;const b=EN[e.type],big=b.boss?1.5:1,cx=e.dx+.5,cy=e.dy+.5,bob=e.asleep?0:Math.sin(T_*5+e.id)*.02;
   const fl=e.flash>0;if(fl)e.flash=Math.max(0,e.flash-.08);
-  stand(cx,cy+bob,.27*big,h,{f1:fl?'#fff':b.col,f2:fl?'#fbb':shade(b.col,-.45),kanji:b.ch,kcol:b.boss?'#ffe27a':'#ffd7d0',gloss:b.boss?2:1,metal:b.boss?'#f2c94c':null,alpha:e.type==='ghost'?.6:1,base:'#5a2a26',crown:b.boss?2:0});
-  const p=proj(cx,cy,h+.2);
+  let h=b.vis?drawEnemy3D(e,b,cx,cy,fl):null;
+  if(h==null){h=.82*big;stand(cx,cy+bob,.27*big,h,{f1:fl?'#fff':b.col,f2:fl?'#fbb':shade(b.col,-.45),kanji:b.ch,kcol:b.boss?'#ffe27a':'#ffd7d0',gloss:b.boss?2:1,metal:b.boss?'#f2c94c':null,alpha:e.type==='ghost'?.6:1,base:'#5a2a26',crown:b.boss?2:0})}
+  if(b.dice&&!e.asleep)diceFloat(e,cx,cy,h+.45);
+  const p=proj(cx,cy,h+(b.dice?.95:.2));
   if(e.asleep){ctx.fillStyle='#bfe3ff';ctx.font='bold '+S*.24+'px sans-serif';ctx.textAlign='center';ctx.fillText('z',p[0]+S*.15,p[1])}
   if(e.hp<e.mhp||b.boss){const bw=S*.6*big;ctx.fillStyle='#000a';ctx.fillRect(p[0]-bw/2,p[1]-S*.14,bw,5);ctx.fillStyle='#e0483d';ctx.fillRect(p[0]-bw/2,p[1]-S*.14,bw*Math.max(0,e.hp)/e.mhp,5)}
-  if(b.boss)lab(b.n,p[0],p[1]-S*.2,'#ffe27a',S*.2);
+  if(b.boss)lab(b.n+(b.dice&&e.next?'　次：'+diceKind(e.next).n:''),p[0],p[1]-S*.2,'#ffe27a',S*.2);
   hits.push({x:e.x,y:e.y,sx:p[0],sy:p[1]+S*.45*big,r:S*.5*big});return}
  if(o.k==='other'){const q=o.o;q.dx+=(q.x-q.dx)*.3;q.dy+=(q.y-q.dy)*.3;const cx=q.dx+.5,cy=q.dy+.5,l=q.look||defaultP().look;aura3(cx,cy,l,.8);
   stand(cx,cy,.3,.95,{...stdStand(l),alpha:.92,base:G.lobby?'#cfe8ff':'#ffb0a0'});const p=proj(cx,cy,1.3);lab(q.name||'?',p[0],p[1],G.lobby?'#cfe8ff':'#ffb0a0',Math.max(10,S*.2));return}
@@ -564,10 +625,12 @@ function render(now){
  const V=G.V,E=G.E,T=G.T,w=G.w,mv=(!dialogOpen&&!modalOpen)?moves():null;
  const Pk=Math.floor;
  // --- 床(ジオラマの厚みつき)
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=y*w+x;if(!E[k])continue;const t=T[k];if(t===0||t===2)continue;
-  let c=((x+y)&1)?th.f1:th.f2;if(!G.lobby)c=tint(c,G.Rg[k]);const vis=V[k],cc=vis?c:shade(c,-.42);
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=y*w+x;if(!E[k])continue;const t=T[k],solid=(t===0||t===2);
+  let c=((x+y)&1)?th.f1:th.f2;if(!G.lobby)c=tint(c,G.Rg[k]);const vis=V[k],cc=vis||solid?c:shade(c,-.42);
   const open=(xx,yy)=>xx<0||yy<0||xx>=w||yy>=G.h||!E[yy*w+xx];
-  if(open(x,y+1)||open(x-1,y)||open(x+1,y))prism(rc(x+.5,y+.5,1,1),-.28,0,cc,shade(th.wf,vis?-.35:-.6));else fillP(sq(x,y,0),cc,'rgba(0,0,0,.14)');
+  const lc=th.board==='shogi'?'rgba(50,30,8,.7)':'rgba(0,0,0,.14)';
+  if(open(x,y+1)||open(x-1,y)||open(x+1,y))prism(rc(x+.5,y+.5,1,1),-.3,0,cc,shade(th.edge,vis||solid?0:-.5));else fillP(sq(x,y,0),cc,lc,th.board==='shogi'?1.6:1);
+  if(solid)continue;boardDeco(x,y,th);
   if(t===TL.DOWN){fillP(sq(x,y,0,.1),'#120d0a');for(let i=0;i<4;i++){const a=proj(x+.1,y+.2+.17*i,0),b=proj(x+.9,y+.2+.17*i,0);ctx.strokeStyle='#4a3a2c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}gtext('▼',x+.5,y+.5,0,.4,'#ffe27a')}
   else if(t===TL.UP){for(let i=0;i<3;i++)prism(rc(x+.5,y+.5,.9-.2*i,.9-.2*i),0,.09*(i+1),'#d8d2c0','#a49c86');gtext('▲',x+.5,y+.5,.28,.3,'#7a5a20')}
   else if(t===TL.PORTAL||t===TL.GATE){}
@@ -577,7 +640,7 @@ function render(now){
   if(!vis)fillP(sq(x,y,0),'rgba(2,4,8,.5)')}
  // --- 危険マス・移動候補
  if(mv&&P.hp>0){
-  if(OPT.threat&&!G.lobby){const seen=new Set();for(const e of G.ents){if(e.asleep||!V[idx(e.x,e.y)])continue;for(const r of reach(e)){const k=r.x+','+r.y;if(seen.has(k)||!V[idx(r.x,r.y)])continue;seen.add(k);fillP(sq(r.x,r.y,.01,.04),'rgba(255,60,50,.26)')}}}
+  if(OPT.threat&&!G.lobby){const seen=new Set();for(const e of G.ents){if(e.asleep||!V[idx(e.x,e.y)])continue;for(const r of (EN[e.type].dice?diceThreat(e):reach(e))){const k=r.x+','+r.y;if(seen.has(k)||!V[idx(r.x,r.y)])continue;seen.add(k);fillP(sq(r.x,r.y,.01,.04),'rgba(255,60,50,.26)')}}}
   for(const m of mv.values()){
    if(m.cap||m.pvp){fillP(sq(m.x,m.y,.02,.05),'rgba(255,60,50,.18)','rgba(255,110,90,.95)',2.5)}
    else{const[c1,c2]=m.kind==='step'?['rgba(255,226,122,.2)','rgba(255,226,122,.7)']:m.kind==='slide'?['rgba(120,200,255,.3)','rgba(150,215,255,.95)']:['rgba(190,140,255,.34)','rgba(205,160,255,.95)'];
@@ -590,8 +653,7 @@ function render(now){
  for(let y=y0;y<=y1;y++){
   const xs=[];for(let x=x0;x<=x1;x++)xs.push(x);xs.sort((a,b)=>Math.abs(b+.5-cam.x)-Math.abs(a+.5-cam.x));
   for(const x of xs){const k=y*w+x;if(!E[k])continue;const t=T[k];
-   if(t===0||t===2){const vis=V[k],h=wallBlock(x,y,vis,th);
-    if(G.lobby&&!(x>1&&y>1&&x<w-2&&y<G.h-2))scenery(x,y,h,vis);
+   if(t===0||t===2){const vis=V[k];if(G.lobby)drawPillar(x,y);else wallBlock(x,y,vis,th);
     if(t===2&&vis&&Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<=2&&Math.sin(gt*5+x*3+y)>.3){const q=proj(x+.2+.6*(((x*7+y*3)%5)/5),y+1.01,.3+.2*Math.sin(gt+x));ctx.fillStyle='rgba(255,236,150,.9)';ctx.fillRect(q[0]-1.5,q[1]-1.5,3,3);ctx.fillRect(q[0]-4,q[1]-.5,8,1)}}
    else if(t===TL.PORTAL)drawPortal3(x,y,'#8fe0ff','rgba(120,200,255,.35)','');
    else if(t===TL.GATE)drawPortal3(x,y,'#ffd36a','rgba(255,200,90,.35)','将棋')}
@@ -672,7 +734,7 @@ function menuScreen(){const s=st();let h=`<h2>メニュー</h2>`+tabs(menuTab,[[
  return h+`<div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-a="close">閉じる</button></div>`}
 function helpHtml(){return `<h3>操作（タッチ）</h3><p class="muted">・光っているマスをタップ＝そこへ移動。黄=一歩、青=スライド、紫=桂跳び、赤枠=攻撃。<br>・離れたマスをタップ＝自動歩行（敵が見えている間は止まります）。<br>・十字キー＝8方向へ一歩。中央は待機（周囲を調べる）。<br>・「調べる」ボタン＝階段・転送・泉の使用、壁の探索。<br>・NPCの隣のマスで十字キー/タップ＝会話。ピンチで拡大縮小。キーボード: 矢印/WASD/QEZC、Space=待機。</p>
  <h3>実装状況（正直な一覧）</h3><p class="muted">
- ✅ 実装・動作確認済み(ローカル): 王将固定のプレイヤー／装備で駒の動きが増える／多階層の迷宮と隠し通路・隠し部屋／壁で視界が遮られる霧／2.5D描画／敵(歩・香・桂・銀・金・角・飛・弓・爆・霊・后・番人3種)／成長・装備強化・成り／NPC5人と会話・依頼／装飾／セーブ。<br>
+ ✅ 実装・動作確認済み(ローカル): 広場は将棋盤、迷宮は階層ごとにチェス盤・碁盤・リバーシ盤・双六盤（壁は盤の上に置かれたブロック）／ボス6種（三賽の王=3つのサイコロの目で攻撃が決まる、黒のクイーン、碁聖、リバーシの魔王ほか）／チェス駒・碁石・リバーシ石・サイコロ兵の敵／王将固定のプレイヤー／装備で駒の動きが増える／多階層の迷宮と隠し通路・隠し部屋／壁で視界が遮られる霧／2.5D描画／敵(歩・香・桂・銀・金・角・飛・弓・爆・霊・后・番人3種)／成長・装備強化・成り／NPC5人と会話・依頼／装飾／セーブ。<br>
  🔶 実装済みだが<b>実機・複数端末では未検証</b>: PeerJSによる同時接続(位置・チャット・個人チャット・贈り物・ダンジョン内PvP)。<br>
  ❌ 未実装: 敵・宝・NPCのサーバー権威同期／パーティーチャット／チャットの地域別(階層別のみ)／サーバー保存／不正対策／再接続の完全保証。
  </p>`}
