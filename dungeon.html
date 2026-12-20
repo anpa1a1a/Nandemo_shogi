@@ -1022,6 +1022,10 @@ function boot(){const had=loadSave();P.look=Object.assign(defaultP().look,P.look
  if(!P.flags.met)setTimeout(()=>talkTo(G.npcs[0]),500);
  requestAnimationFrame(render);netBoot();
  window.__dbg={get P(){return P},get G(){return G},net,enterFloor,moves,doMove,tryDir,talkTo,st,openMenu,ACT,hitEnemy,reach,get stock(){return stock}}}
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());
+const _vr=()=>{if(window.visualViewport&&window.visualViewport.scale>1.01){document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'}};if(window.visualViewport)visualViewport.addEventListener('resize',_vr);
 </script>
 <script>
 /* ================= 通信: 共通公開ロビー(LobbyNet)のアダプタ =================

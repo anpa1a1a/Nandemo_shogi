@@ -45,6 +45,7 @@ a.btn{display:inline-block;text-decoration:none;color:#fff;background:#2b3a4d;bo
 <div class="hud" id="joyhint"><span>移動</span></div>
 <div class="hud" id="top"><div class="box" id="stat"></div><div class="box" id="bossbox"><b id="bname"></b><div class="bar"><i id="bhp"></i></div></div><div class="box" id="stat2" style="text-align:right"></div></div>
 <canvas id="mm" width="120" height="120" class="hud" style="display:none;right:8px;top:92px;width:104px;height:104px;border:1px solid #4a5c72;border-radius:8px;opacity:.92;pointer-events:none"></canvas><button id="bmenu" class="hud" style="left:8px;top:118px;padding:4px 10px;font-size:12px;opacity:.85;z-index:5">☰ メニュー</button>
+<div class="hud" id="zoomb" style="left:8px;top:152px;display:flex;gap:4px;z-index:5"><button id="zin" style="padding:2px 10px">＋</button><button id="zout" style="padding:2px 10px">－</button><button id="zrst" style="padding:2px 8px;font-size:12px">⟲</button></div>
 <div class="hud" id="msg"></div><div class="hud" id="big"></div>
 <div class="hud" id="acts"><button id="bthrow" class="gold">投げる</button><button id="bwhistle">呼ぶ</button><button id="bcharge">突撃</button><button id="bcheck" style="grid-column:span 2">王手</button></div>
 <div class="hud" id="types"></div><button id="bspawn" class="gold">盤から出す</button>
@@ -363,6 +364,11 @@ addEventListener('pointerdown',pdown);addEventListener('pointermove',pmove);addE
 addEventListener('keydown',e=>{key[e.key]=1;if(!S)return;if(e.key===' '){e.preventDefault();throwAt(S.king.x+S.king.fx*throwR()*.7,S.king.y+S.king.fy*throwR()*.7)}if(e.key==='q')whistle();if(e.key==='e')spawnBtn();if(e.key==='r')charge();if(e.key==='f')check();const n=parseInt(e.key);if(n>=1&&n<=7&&unlocked(TORDER[n-1])){S.sel=TORDER[n-1];buildTypes()}});
 addEventListener('keyup',e=>{key[e.key]=0});
 $('bthrow').onclick=()=>{if(!S)return;const k=S.king;let f=nearestFoe(k.x+k.fx*3,k.y+k.fy*3,throwR());throwAt(f?f.x:k.x+k.fx*throwR()*.7,f?f.y:k.y+k.fy*throwR()*.7)};
+let zbtn=d=>{view.zoom=d?clamp(view.zoom*d,.6,1.8):1};$('zin').onclick=()=>zbtn(1.15);$('zout').onclick=()=>zbtn(1/1.15);$('zrst').onclick=()=>zbtn(0);
+addEventListener('wheel',e=>{if(!S)return;e.preventDefault();zbtn(e.deltaY<0?1.08:1/1.08)},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());
 $('bmenu').onclick=()=>{if(S&&S.mode==='world')wsave();showMenu()};$('bwhistle').onclick=whistle;$('bcharge').onclick=charge;$('bcheck').onclick=check;$('bspawn').onclick=spawnBtn;
 function buildTypes(){const el=$('types');el.innerHTML='';for(const t of TORDER){const d=TYPES[t],u=unlocked(t),n=S?S.pieces.filter(p=>p.t===t).length:0,c=document.createElement('div');c.className='chip'+(u?'':' lock')+(S&&S.sel===t?' sel':'');c.innerHTML=d.k+'<small>'+(u?'×'+n+' ◎'+d.cost:'🔒')+'</small>';c.onclick=()=>{if(S&&u){S.sel=t;buildTypes()}};el.appendChild(c)}}
 /* ----- menu ----- */
@@ -473,11 +479,12 @@ function drawBase(){const th='#e8c47c';prism([[BX-2.2,BY-1.6],[BX+2.2,BY-1.6],[B
  const a=proj(BX,BY,1.5);lab('◎ '+S.bank,a[0],a[1],'#ffe58a',17);const b=proj(BX,BY+1.6,.35);lab('将棋盤',b[0],b[1]+16,'#fff8',11)}
 function coinDraw(c){const big=c.v>1,r=big?.28:.2,z=.02+(c.car.length?.12:0);prism(circ(c.x,c.y,r,12),z,z+.07,'#f2c94c','#a67c12');const a=proj(c.x,c.y,z+.09);if(c.need>1||c.car.length){lab(c.car.length+'/'+c.need,a[0],a[1]-4,'#fff',11)}}
 /* ----- hud + loop ----- */
-function hud(){if(!S)return;$('bspawn').textContent=S.mode==='world'?'召喚（足元に盤）':'盤から出す';const k=S.king,b=S.boss;
- $('stat').innerHTML='王 HP '+Math.ceil(Math.max(0,k.hp))+'/'+k.mh+'<div class="bar"><i style="width:'+clamp(k.hp/k.mh*100,0,100)+'%"></i></div>王手 '+Math.floor(S.gauge)+'%<div class="bar" id="gauge"><i style="width:'+S.gauge+'%;background:linear-gradient(90deg,#d9aa4a,#ffe58a)"></i></div>';
- const wm=S.mode==='world';$('stat2').innerHTML='軍団 <b>'+S.pieces.length+'/'+capMax()+'</b><br>◎ <b>'+S.bank+'</b>　'+(wm?'📍'+STAGES[regOf(k.x,k.y)].n.slice(0,4)+'<br>ボス '+ws.boss.filter(Boolean).length+'/4'+(ws.fin?' 制覇':''):'⏱ '+Math.max(0,Math.ceil(S.limit-S.t)))+(S.frenzy>0?'<br><b style="color:#ffe58a">猛攻中</b>':'');$('bossbox').style.display=(wm?(b!==S.dummy):true)?'block':'none';if(wm&&b!==S.dummy)$('bname').textContent=b.n;
- $('bhp').style.width=clamp(b.hp/b.mh*100,0,100)+'%';$('bcheck').style.opacity=S.gauge>=100?1:.5;
- if(S.chipT===undefined||performance.now()-S.chipT>400){S.chipT=performance.now();buildTypes()}}
+let _h={};function setH(id,v){if(_h[id]!==v){_h[id]=v;$(id).innerHTML=v}}function setT(id,v){if(_h[id]!==v){_h[id]=v;$(id).textContent=v}}
+function hud(){if(!S)return;setT('bspawn',S.mode==='world'?'召喚（足元に盤）':'盤から出す');const k=S.king,b=S.boss;
+ setH('stat','王 HP '+Math.ceil(Math.max(0,k.hp))+'/'+k.mh+'<div class="bar"><i style="width:'+Math.round(clamp(k.hp/k.mh*100,0,100))+'%"></i></div>王手 '+Math.floor(S.gauge)+'%<div class="bar" id="gauge"><i style="width:'+Math.round(S.gauge)+'%;background:linear-gradient(90deg,#d9aa4a,#ffe58a)"></i></div>');
+ const wm=S.mode==='world';setH('stat2','軍団 <b>'+S.pieces.length+'/'+capMax()+'</b><br>◎ <b>'+S.bank+'</b>　'+(wm?'📍'+STAGES[regOf(k.x,k.y)].n.slice(0,4)+'<br>ボス '+ws.boss.filter(Boolean).length+'/4'+(ws.fin?' 制覇':''):'⏱ '+Math.max(0,Math.ceil(S.limit-S.t)))+(S.frenzy>0?'<br><b style="color:#ffe58a">猛攻中</b>':''));{const sh=(wm?(b!==S.dummy):true)?'block':'none';if(_h.bb!==sh){_h.bb=sh;$('bossbox').style.display=sh}}if(wm&&b!==S.dummy)setT('bname',b.n);
+ {const w=Math.round(clamp(b.hp/b.mh*100,0,100))+'%';if(_h.bw!==w){_h.bw=w;$('bhp').style.width=w}const o=S.gauge>=100?1:.5;if(_h.bo!==o){_h.bo=o;$('bcheck').style.opacity=o}}
+ {const sig=TORDER.map(t=>(unlocked(t)?1:0)+':'+S.pieces.reduce((a,p)=>a+(p.t===t),0)).join(',')+S.sel;if(S.chipSig!==sig){S.chipSig=sig;buildTypes()}}}
 let last=0;function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;gt+=dt;if(!S){ctx.setTransform(view.dpr,0,0,view.dpr,0,0);ctx.fillStyle='#0a0d12';ctx.fillRect(0,0,view.w,view.h);return}
  update(dt);renderK();hud()}
 function boot(){showMenu();if(/[?&]world=1/.test(location.search))newWorld(false);requestAnimationFrame(loop);window.__k={newWorld,ws,SHR,BPOS,regOf,mkBoss,get S(){return S},newRun,throwAt,spawnBtn,charge,whistle,check,kg,TYPES,finish,update,showMenu}}
