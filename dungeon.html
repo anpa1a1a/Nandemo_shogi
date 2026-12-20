@@ -133,7 +133,7 @@ setInterval(()=>{if(L.on)republish()},15000);
 const $=id=>document.getElementById(id);
 const ORTH=[[0,-1],[1,0],[0,1],[-1,0]],DIAG=[[1,-1],[1,1],[-1,1],[-1,-1]],D8=[...ORTH,...DIAG];
 const KN=[[1,-2],[2,-1],[2,1],[1,2],[-1,2],[-2,1],[-2,-1],[-1,-2]];
-const TL={WALL:0,FLOOR:1,SECRET:2,DOWN:3,UP:4,PORTAL:5,SHRINE:6,GATE:7};
+const TL={WALL:0,FLOOR:1,SECRET:2,DOWN:3,UP:4,PORTAL:5,SHRINE:6,GATE:7,ARMY:8};
 const WALKABLE=[0,1,0,1,1,1,1,1];           // index=tile type
 const SEED='komaMeikyuu-main';               // 全員共通。階層の地形は同じシードから生成される
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -284,7 +284,7 @@ function genLobby(){
  const w=36,h=26,T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,Rg=new Uint8Array(w*h);
  T.fill(1);
  for(const [x,y] of [[8,6],[27,6],[8,18],[27,18],[14,12],[21,12],[14,9],[21,9]])T[ix(x,y)]=0;   // 将棋盤に立つ大きな駒(飾り)
- const cx=w>>1;T[ix(cx,3)]=5;T[ix(w-2,h>>1)]=7;
+ const cx=w>>1;T[ix(cx,3)]=5;T[ix(w-2,h>>1)]=7;T[ix(1,h>>1)]=8;
  const npcs=[
   {id:'guide',x:cx-5,y:h-6,ch:'歩',n:'案内人・歩之進',col:'#8fa6c8',role:'案内'},
   {id:'deco',x:6,y:11,ch:'銀',n:'装飾師・銀次郎',col:'#cfd6e0',role:'装飾'},
@@ -292,7 +292,7 @@ function genLobby(){
   {id:'shop',x:cx+9,y:17,ch:'飛',n:'商人・飛助',col:'#c0604d',role:'商店'},
   {id:'rooms',x:cx+4,y:h-8,ch:'玉',n:'受付・玉江',col:'#e6a0b8',role:'ルーム'},
   {id:'smith',x:cx-9,y:17,ch:'角',n:'鍛冶師・角蔵',col:'#8a68b8',role:'鍛冶'},
-  {id:'army',x:cx+9,y:17,ch:'桂',n:'出陣係・桂吾',col:'#4aa86a',role:'駒軍団'}];
+  {id:'army',x:11,y:13,ch:'桂',n:'出陣係・桂吾',col:'#4aa86a',role:'駒軍団'}];
  return{w,h,T,Rg,rooms:[],ents:[],items:[],traps:new Map(),up:{x:cx,y:h-4},down:{x:cx,y:3},spawn:{x:cx,y:h-5},npcs,secretRooms:0,seeds:[],lobby:true}}
 </script>
 <script>
@@ -437,6 +437,7 @@ function contextAct(){if(P.hp<=0||dialogOpen||modalOpen)return;const t=tileAt(P.
  if(t===TL.UP){if(G.floor<=1){enterFloor(0)}else enterFloor(G.floor-1,'up');return}
  if(t===TL.PORTAL){portalMenu();return}
  if(t===TL.GATE){gateMenu();return}
+ if(t===TL.ARMY){armyMenu();return}
  if(t===TL.SHRINE){if(!G.shrineUsed){G.shrineUsed=new Set()}const k=idx(P.x,P.y);if(G.shrineUsed.has(k)){msg('泉は枯れている')}else{G.shrineUsed.add(k);P.hp=st().maxhp;toast('泉の力で全回復!');burst(P.x,P.y,'#7fd6ff',30,3);sfx('lvl')}endTurn(false);return}
  waitSearch()}
 function usePotion(){if(P.hp<=0||dialogOpen||modalOpen)return;if(P.potions<=0){msg('薬がない');return}if(P.hp>=st().maxhp){msg('体力は満タン');return}
@@ -702,7 +703,7 @@ function render(now){
   if(solid)continue;boardDeco(x,y,th);
   if(t===TL.DOWN){fillP(sq(x,y,0,.1),'#120d0a');for(let i=0;i<4;i++){const a=proj(x+.1,y+.2+.17*i,0),b=proj(x+.9,y+.2+.17*i,0);ctx.strokeStyle='#4a3a2c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}gtext('▼',x+.5,y+.5,0,.4,'#ffe27a')}
   else if(t===TL.UP){for(let i=0;i<3;i++)prism(rc(x+.5,y+.5,.9-.2*i,.9-.2*i),0,.09*(i+1),'#d8d2c0','#a49c86');gtext('▲',x+.5,y+.5,.28,.3,'#7a5a20')}
-  else if(t===TL.PORTAL||t===TL.GATE){}
+  else if(t===TL.PORTAL||t===TL.GATE||t===TL.ARMY){}
   else if(t===TL.SHRINE){const used=G.shrineUsed&&G.shrineUsed.has(k);prism(circ(x+.5,y+.5,.36,14),0,.16,'#9aa3b0','#6a7380');fillP(circ(x+.5,y+.5,.28,14).map(q=>proj(q[0],q[1],.14)),used?'#3a4048':'#3d8fcf');
    if(!used){const r=.12+.08*Math.sin(gt*3);fillP(circ(x+.5,y+.5,r,12).map(q=>proj(q[0],q[1],.15)),'rgba(210,245,255,.5)')}}
   const tr=G.traps.get(k);if(tr&&tr.shown)for(let i=0;i<3;i++)prism(rc(x+.25+.25*i,y+.5,.07,.07),0,.2,'#e0e0e0','#9a9a9a');
@@ -725,7 +726,7 @@ function render(now){
    if(t===0||t===2){const vis=V[k];if(G.lobby)drawPillar(x,y);else wallBlock(x,y,vis,th);
     if(t===2&&vis&&Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<=2&&Math.sin(gt*5+x*3+y)>.3){const q=proj(x+.2+.6*(((x*7+y*3)%5)/5),y+1.01,.3+.2*Math.sin(gt+x));ctx.fillStyle='rgba(255,236,150,.9)';ctx.fillRect(q[0]-1.5,q[1]-1.5,3,3);ctx.fillRect(q[0]-4,q[1]-.5,8,1)}}
    else if(t===TL.PORTAL)drawPortal3(x,y,'#8fe0ff','rgba(120,200,255,.35)','');
-   else if(t===TL.GATE)drawPortal3(x,y,'#ffd36a','rgba(255,200,90,.35)','将棋')}
+   else if(t===TL.GATE)drawPortal3(x,y,'#ffd36a','rgba(255,200,90,.35)','将棋');else if(t===TL.ARMY)drawPortal3(x,y,'#6be08f','rgba(90,230,140,.35)','軍団')}
   while(ei<ents.length&&Pk(ents[ei].y+.0001)<=y){drawEnt(ents[ei]);ei++}}
  // 手前の壁で王が隠れるとき、うっすら重ねて見せる
  if(!G.lobby){let occ=false;for(let dy=1;dy<=2&&!occ;dy++)for(let dx=-1;dx<=1;dx++){const tt=tileAt(P.x+dx,P.y+dy);if(tt===0||tt===2){occ=true;break}}if(occ)drawMe(true)}
@@ -767,7 +768,7 @@ function refreshHud(){if(!P||!G)return;const s=st();
  $('stat').innerHTML=`<b>${esc(P.name)}</b>　Lv${P.lv}　<span class="muted">${G.floor?('地下'+G.floor+'階'):'広場'}</span><div id="hpbar"><i style="width:${clamp(P.hp/s.maxhp*100,0,100)}%"></i></div>HP ${Math.max(0,P.hp)}/${s.maxhp}<div id="xpbar"><i style="width:${P.xp/(10+P.lv*12)*100}%"></i></div>攻${s.atk} 防${s.def} 速${s.spd}　<b>${P.gold}</b>G`;
  $('bpot').textContent='薬×'+P.potions;$('bbomb').textContent='爆弾×'+P.bombs;
  $('equip').innerHTML=P.equip.map((it,i)=>i>=P.slots?'':(it?`<span class="orb" style="border-color:${LVCOL[it.lv]}">${it.kind}</span>`:'<span class="orb empty">空</span>')).join('');
- const t=tileAt(P.x,P.y),b=$('bact');b.textContent=t===TL.DOWN?'降りる':t===TL.UP?(G.floor<=1?'広場へ':'昇る'):t===TL.PORTAL?'転送':t===TL.GATE?'将棋へ':t===TL.SHRINE?'泉':'調べる';
+ const t=tileAt(P.x,P.y),b=$('bact');b.textContent=t===TL.DOWN?'降りる':t===TL.UP?(G.floor<=1?'広場へ':'昇る'):t===TL.PORTAL?'転送':t===TL.GATE?'将棋へ':t===TL.ARMY?'軍団へ':t===TL.SHRINE?'泉':'調べる';
  b.className=t>=3?'gold':''}
 
 /* ---------- モーダル ---------- */
@@ -933,6 +934,8 @@ function portalMenu(){const mx=Math.max(1,P.deepest);let h='<h2>転送陣</h2><p
  for(let f=1;f<=mx;f++)h+=`<button data-a="warp" data-v="${f}">地下${f}階${bossFor(f)?' ⚔':''}</button>`;
  modal(h+`</div><div class="row" style="margin-top:12px"><span class="sp"></span><button data-a="close">やめる</button></div>`,'portal')}
 ACT.warp=v=>{closeModal();enterFloor(+v,'down');return false};
+function armyMenu(){modal(`<h2>軍団の門</h2><p>将棋盤から駒を呼び出して連れ歩く『駒軍団』の世界へ。オープンワールドを探索し、4体のボスと最後の竜王を倒そう。</p><div class="row"><button class="gold" data-a="army">オープンワールドへ</button><button data-a="armyArena">ボス戦アリーナ</button><button data-a="close">やめる</button></div>`,'army')}
+ACT.armyArena=()=>{saveGame();location.href='./kogun.html?arena=1';return false};
 function gateMenu(){modal(`<h2>将棋の門</h2><p>既存の『なんでも将棋』へ移動します。ダンジョンの進行はこの端末に保存されます。</p><div class="row"><button class="gold" data-a="gate">将棋へ行く</button><button data-a="close">やめる</button></div>`,'gate')}
 ACT.gate=()=>{saveGame();location.href='./index.html';return false};
 
@@ -970,7 +973,7 @@ addEventListener('message',e=>{const d=e.data;if(!d||typeof d!=='object'||d.kg==
  else if(d.kg==='roomdel'&&typeof d.code==='string'){matchRooms.delete(d.code);LobbyNet.removeRoom(d.code)}});
 ACT.roomHost=()=>{openMatch('host=1');return false};
 ACT.roomJoin=v=>{openMatch('room='+encodeURIComponent(v));return false};
-ACT.army=()=>{saveGame();location.href='./kogun.html';return false};
+ACT.army=()=>{saveGame();location.href='./kogun.html?world=1';return false};
 ACT.gift=(id)=>{const sel=document.getElementById('g_'+id);if(!sel||!sel.value)return;const f=findItem(sel.value);if(!f||f.where!=='bag')return;
  P.bag.splice(f.i,1);netSend({t:'gift',to:id,item:{kind:f.it.kind,lv:f.it.lv},from:P.name,id:net.id});saveGame();msg('贈りました: '+itemName(f.it))};
 
