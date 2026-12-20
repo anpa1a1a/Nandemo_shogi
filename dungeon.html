@@ -1,64 +1,869 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>なんでも将棋 - 共通世界 試作</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>駒の迷宮 — なんでも将棋 ダンジョン</title>
 <style>
-:root{color-scheme:dark;--bg:#10151d;--panel:#1c2632;--line:#405164;--gold:#e6c16b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f2f3f5;font:14px system-ui;overflow:hidden;touch-action:manipulation}header{height:48px;padding:8px 12px;background:#19232e;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}header b{color:var(--gold)}#net{margin-left:auto;font-size:11px;color:#aab7c5}main{height:calc(100dvh - 48px);display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:9px;padding:9px}.view{position:relative;min-width:0;min-height:0;background:#111923;border:1px solid var(--line);border-radius:9px;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none}.hud{position:absolute;left:8px;top:8px;background:#101820d9;border:1px solid #506070;border-radius:7px;padding:7px 10px;font-size:12px;pointer-events:none}.side{overflow:auto;display:flex;flex-direction:column;gap:8px}.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}.box h2{font-size:14px;color:var(--gold);margin:0 0 7px}.small{font-size:11px;color:#aeb9c5;line-height:1.5}.actions{display:flex;flex-wrap:wrap;gap:5px}button,input{font:inherit}button{border:1px solid #52667b;background:#304153;color:white;border-radius:7px;padding:8px 10px;touch-action:manipulation}button:active{background:#80612c}button.sel{border-color:var(--gold);background:#66502b}input{min-width:0;background:#101820;color:white;border:1px solid #52667b;border-radius:6px;padding:8px}.chat{height:130px;overflow:auto;background:#101820;border-radius:6px;padding:7px;font-size:12px}.chat p{margin:0 0 5px;overflow-wrap:anywhere}.chat b{color:var(--gold)}.chatrow{display:flex;gap:5px;margin-top:5px}.chatrow input{flex:1;width:30px}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,43px);gap:4px;justify-content:center}.pad button{padding:0;font-size:20px}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}.modal{position:absolute;inset:0;background:#05090dcc;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.modal.show{display:flex}.dialog{width:min(440px,100%);background:#202c39;border:1px solid #718397;border-radius:12px;padding:16px;box-shadow:0 15px 55px #0009}.dialog h2{color:var(--gold);margin:0 0 10px}.dialog p{line-height:1.7}.dialog .actions{justify-content:flex-end}.mission{font-size:12px;line-height:1.6}.mission strong{color:var(--gold)}.chip{display:inline-block;border:1px solid #637487;border-radius:12px;padding:2px 7px;margin:2px;font-size:11px}@media(max-width:760px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:5px;gap:5px}.side{display:grid;grid-template-columns:1fr 1fr;max-height:34dvh;overflow:auto}.side .chatbox{grid-column:1/-1}.box{padding:7px}.chat{height:75px}.pad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,34px)}button{padding:7px 8px}header{height:42px}main{height:calc(100dvh - 42px)}}@media(max-height:600px) and (max-width:760px){.side{max-height:29dvh}}
+:root{--gold:#e8c46a;--ink:#0b0f16;--panel:#151d29ee;--line:#4a5c72;--red:#ff5a4d;--sa:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:#05080c;color:#eef1f5;font:14px/1.5 system-ui,"Hiragino Sans",sans-serif;overflow:hidden;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:#fff;background:#2b3a4d;border:1px solid #5b7089;border-radius:9px;padding:8px 12px;touch-action:manipulation}
+button:active{background:#7b5d27}button:disabled{opacity:.4}
+button.gold{background:linear-gradient(#d9aa4a,#a97a22);color:#1a1205;border-color:#f3d789;font-weight:700}
+.hud{position:fixed;pointer-events:none}.hud>*{pointer-events:auto}
+#stat{left:8px;top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-width:170px;font-size:12px;pointer-events:none}
+#stat b{color:var(--gold)}#hpbar{height:8px;background:#2a1618;border-radius:5px;overflow:hidden;margin:3px 0}#hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e0483d,#f58a5b);width:50%}
+#xpbar{height:3px;background:#1a2430;border-radius:3px;overflow:hidden}#xpbar i{display:block;height:100%;background:#6ab7ff;width:0}
+#top{right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#top .row{display:flex;gap:6px}#mini{width:116px;height:116px;background:#0a0f16cc;border:1px solid var(--line);border-radius:8px}
+#pad{left:10px;bottom:calc(14px + var(--sa));display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:5px}
+#pad button{padding:0;font-size:20px;border-radius:12px;background:#243246cc}
+#acts{right:10px;bottom:calc(14px + var(--sa));display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+#acts button{min-width:84px}
+#equip{left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sa));display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:46vw}
+.orb{background:#1b2533ee;border:1px solid #6b7f97;border-radius:9px;padding:3px 9px;font-size:18px;font-weight:700;color:#ffe6a8;font-family:"Hiragino Mincho ProN",serif}
+.orb.empty{opacity:.35;color:#889}
+#msg{left:50%;transform:translateX(-50%);top:62px;background:#0b1118d9;border:1px solid var(--line);border-radius:10px;padding:5px 14px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:80vw;text-align:center}
+#msg.on{opacity:1}
+#chatbtn.has{border-color:var(--gold);color:var(--gold)}
+.ov{position:fixed;inset:0;background:#02050acc;display:none;align-items:center;justify-content:center;padding:12px;z-index:10}.ov.on{display:flex}
+.panel{width:min(640px,100%);max-height:92dvh;overflow:auto;background:#1a2432;border:1px solid #6d819a;border-radius:14px;padding:14px 16px;box-shadow:0 20px 70px #000a}
+.panel h2{margin:0 0 8px;color:var(--gold);font-size:17px}.panel h3{margin:12px 0 4px;font-size:14px;color:#9fc4ff}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}.tabs button.on{background:#7b5d27;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.card{background:#101823;border:1px solid #3e5066;border-radius:10px;padding:8px}.card b{color:#ffe6a8}.card small{color:#9fb0c3;display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}.muted{color:#93a3b5;font-size:12px}.warn{color:#ff9a8a}
+input[type=text]{font:inherit;background:#0e141d;color:#fff;border:1px solid #5b7089;border-radius:8px;padding:8px;min-width:0}
+.chip{display:inline-block;border:1px solid #607389;border-radius:99px;padding:1px 9px;margin:2px;font-size:12px}
+/* ビジュアルノベル */
+#dlg{align-items:flex-end;padding:0;background:linear-gradient(transparent 20%,#02050a99)}
+#vn{position:relative;width:min(900px,100%);display:flex;align-items:flex-end;gap:0;padding:0 8px calc(8px + var(--sa))}
+#portrait{width:min(34vw,210px);height:min(46vw,280px);margin-bottom:-4px;filter:drop-shadow(0 6px 16px #000b);flex:none}
+#vnbox{flex:1;background:linear-gradient(#1b2636f2,#111823f7);border:2px solid #a9884a;border-radius:14px;padding:10px 14px 12px;min-height:150px;position:relative}
+#vnname{position:absolute;left:14px;top:-15px;background:#a9884a;color:#1b1205;font-weight:700;border-radius:8px;padding:1px 14px}
+#vntext{margin-top:8px;min-height:68px;font-size:15px;line-height:1.75;white-space:pre-wrap}
+#vnch{display:flex;flex-direction:column;gap:6px;margin-top:6px}#vnch button{text-align:left;background:#26364b}
+#vnlog{position:absolute;right:10px;top:-15px;padding:2px 10px;font-size:12px}
+#chat{right:8px;bottom:calc(150px + var(--sa));width:min(330px,60vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:none}
+#chat.on{display:block}#chlog{height:120px;overflow:auto;font-size:12px;background:#0b1118;border-radius:6px;padding:5px}#chlog p{margin:0 0 3px;overflow-wrap:anywhere}
+#chlog .sys{color:#9fc4ff}#chlog .me b{color:var(--gold)}
+#toast{left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(20px,5vw,38px);width:90vw;font-weight:900;text-shadow:0 3px 14px #000;color:#ffe6a8;pointer-events:none;opacity:0;transition:opacity .4s;text-align:center;font-family:"Hiragino Mincho ProN",serif;letter-spacing:.1em}
+#toast.on{opacity:1}
+@media(max-width:640px){#stat{min-width:150px}#pad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px)}#mini{width:92px;height:92px}#equip{bottom:calc(122px + var(--sa));max-width:90vw}#chat{bottom:calc(168px + var(--sa));width:70vw}}
 </style></head><body>
-<header><b>なんでも将棋：共通世界</b><span class="small">2.5Dオンライン試作 v0.2</span><span id="net">オンライン接続準備中</span></header>
-<main><section class="view"><canvas id="world" width="1000" height="700"></canvas><div class="hud" id="hud">共通ロビー</div>
-<div class="modal" id="dialog"><div class="dialog"><h2 id="dlgname">NPC</h2><p id="dlgtext"></p><div class="actions" id="dlgchoices"></div></div></div>
-</section><aside class="side">
-<div class="box"><h2>移動・操作</h2><div class="pad"><button class="up" data-move="0,-1">▲</button><button class="left" data-move="-1,0">◀</button><button class="down" data-move="0,1">▼</button><button class="right" data-move="1,0">▶</button></div><div class="actions" style="justify-content:center;margin-top:6px"><button id="action">調べる / 攻撃</button><button id="teleport">テレポーター</button></div><p class="small">画面の方向ボタン、または盤面をタップして移動します。</p></div>
-<div class="box"><h2>ルーム</h2><div class="actions"><button id="create">ルーム制作</button><button id="refresh">一覧更新</button></div><div id="rooms" class="small" style="margin-top:6px">公開ルームを確認中…</div><p class="small">ルームは対戦・少人数探索用。ダンジョン本体は全員共通世界です。</p></div>
-<div class="box"><h2>王将の装飾</h2><div class="actions" id="skins"><button data-skin="#d9b66f">木地</button><button data-skin="#c9d6df">銀</button><button data-skin="#b65b4b">朱</button><button data-skin="#d7c45d">金</button></div><div class="actions" style="margin-top:5px"><button data-orn="none">標準</button><button data-orn="crown">小冠</button><button data-orn="aura">光輪</button></div><p class="small">五角形の駒形状と「王将」の文字は維持します。</p></div>
-<div class="box"><h2>ミッション</h2><div class="mission" id="missions">・ロビーのNPCに話しかける<br>・テレポーターから迷宮へ入る<br>・迷宮の敵を1体倒す</div></div>
-<div class="box chatbox"><h2>共通チャット</h2><div class="chat" id="chat"></div><form class="chatrow" id="chatform"><input id="msg" maxlength="160" placeholder="メッセージ"><button>送信</button></form></div>
-</aside></main>
+<canvas id="cv"></canvas>
+<div class="hud" id="stat"></div>
+<div class="hud" id="top"><div class="row"><button id="bmenu">メニュー</button><button id="chatbtn">チャット</button></div><canvas id="mini" width="116" height="116"></canvas></div>
+<div class="hud" id="pad"></div>
+<div class="hud" id="acts"><button id="bwait">待機</button><button id="bpot">薬</button><button id="bbomb">爆弾</button></div>
+<div class="hud" id="equip"></div>
+<div class="hud" id="msg"></div><div class="hud" id="toast"></div>
+<div class="hud" id="chat"><div class="tabs" id="chtabs"></div><div id="chlog"></div><div class="row" style="margin-top:5px;flex-wrap:nowrap"><input type="text" id="chin" class="sp" placeholder="メッセージ（/w 名前 内容 で個人）" maxlength="120"><button id="chsend">送信</button></div></div>
+<div class="ov" id="dlg"><div id="vn"><canvas id="portrait" width="210" height="280"></canvas><div id="vnbox"><div id="vnname"></div><button id="vnlog">履歴</button><div id="vntext"></div><div id="vnch"></div></div></div></div>
+<div class="ov" id="modal"><div class="panel" id="mbody"></div></div>
 <script>
-(()=>{
-const cv=document.getElementById('world'),c=cv.getContext('2d'),$=id=>document.getElementById(id);
-const TILE=54,MW=42,MH=34;let zone='lobby',x=5,y=6,skin='#d9b66f',orn='none',coins=0,kills=0,missionTalk=false,zoom=1,playerName='王将';
-const remote=new Map(),rooms=new Map();let peer=null,hub=false,hubConn=null,hubId='nandemo-shogi-dungeon-world-v2',connections=new Set(),myId='local-'+Math.random().toString(36).slice(2,9);
-const world=Array.from({length:MH},()=>Array(MW).fill(1));
-function carve(x,y,w,h){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(i>0&&j>0&&i<MW-1&&j<MH-1)world[j][i]=0}
-function corridor(x1,y1,x2,y2){let x=x1,y=y1;while(x!==x2){world[y][x]=0;x+=Math.sign(x2-x)}while(y!==y2){world[y][x]=0;y+=Math.sign(y2-y)}}
-function generate(){for(let y=1;y<MH-1;y+=7)for(let x=1;x<MW-1;x+=8){let w=4+(x*3+y)%4,h=3+(y+x)%4;carve(x,y,w,h)}for(let i=0;i<18;i++){let ax=2+(i*7)%(MW-8),ay=2+(i*5)%(MH-7),bx=2+(i*13+8)%(MW-8),by=2+(i*11+5)%(MH-7);corridor(ax,ay,bx,by)}carve(3,3,8,7);carve(34,25,6,6)}
-generate();
-const enemies=[{x:14,y:7,t:'♞',hp:2},{x:20,y:13,t:'歩',hp:2},{x:27,y:20,t:'♜',hp:3},{x:34,y:27,t:'♛',hp:4},{x:10,y:25,t:'♝',hp:3}];
-const npcs=[{x:8,y:7,name:'案内人',text:'ここは共通ロビーです。テレポーターから、全員が共有する迷宮へ移動できます。まずは周囲を探索してみてください。'},{x:11,y:7,name:'装飾職人',text:'王将の形はそのままに、木地や色、光輪などを変えられます。駒らしさを大切にしてください。'},{x:6,y:10,name:'依頼係',text:'迷宮の敵を倒して、探索の成果を持ち帰りましょう。最初の依頼は迷宮の敵を一体倒すことです。'}];
-const tele={x:16,y:9};
-function addChat(n,t){let p=document.createElement('p'),b=document.createElement('b');b.textContent=n+': ';p.append(b,document.createTextNode(t));$('chat').append(p);$('chat').scrollTop=$('chat').scrollHeight}
-function pkt(type,data){return{type,data,from:myId}}
-function send(m){if(hub)for(const q of connections)try{q.send(m)}catch(e){}else if(hubConn?.open)hubConn.send(m)}
-function state(){return{id:myId,x,y,zone,skin,orn,name:playerName}}
-function broadcast(){send(pkt('state',state()))}
-function onMessage(conn,m){if(!m)return;if(hub){if(m.type==='state'){remote.set(m.data.id,m.data);for(const q of connections)if(q!==conn)q.send(m)}else if(m.type==='chat'){for(const q of connections)q.send(m);addChat(m.data.name,m.data.text)}else if(m.type==='room'){rooms.set(m.data.id,m.data);for(const q of connections)q.send(pkt('rooms',[...rooms.values()]))}else if(m.type==='getrooms')conn.send(pkt('rooms',[...rooms.values()]))}else{if(m.type==='state')remote.set(m.data.id,m.data);if(m.type==='chat')addChat(m.data.name,m.data.text);if(m.type==='rooms')renderRooms(m.data)}}
-function attach(q){connections.add(q);q.on('data',m=>onMessage(q,m));q.on('close',()=>{connections.delete(q);remote.delete(q.peer);draw()});q.on('open',()=>{q.send(pkt('getrooms',{}));broadcast()})}
-function connect(){if(!window.Peer){$('net').textContent='オフライン表示';return}peer=new Peer(hubId);peer.on('open',id=>{hub=true;myId=id;$('net').textContent='共通世界の中継役として接続';draw()});peer.on('connection',attach);peer.on('error',e=>{if(hub&&e.type==='unavailable-id'){hub=false;try{peer.destroy()}catch(_){};peer=new Peer();peer.on('open',id=>{myId=id;hubConn=peer.connect(hubId,{reliable:true});attach(hubConn);$('net').textContent='共通世界へ接続中'})}else $('net').textContent='接続待機：'+e.type})}
-function roomUI(){renderRooms([...rooms.values()])}function renderRooms(list){$('rooms').innerHTML='';if(!list.length){$('rooms').textContent='公開ルームはまだありません。';return}for(const r of list){let b=document.createElement('button');b.textContent=r.name+'（'+r.count+'/4）';b.onclick=()=>addChat('システム',r.name+'への参加要求を送信しました（ルーム接続は次段階）');$('rooms').append(b)}}
-$('create').onclick=()=>{let name=prompt('ルーム名','新しい対局室');if(!name)return;let r={id:Math.random().toString(36).slice(2,8),name:name.slice(0,20),count:1};rooms.set(r.id,r);send(pkt('room',r));roomUI();addChat('システム','ルーム「'+r.name+'」を作成しました。')};
-$('refresh').onclick=()=>{send(pkt('getrooms',{}));roomUI()};
-function iso(x,y){return{x:(x-y)*TILE*.72,y:(x+y)*TILE*.36}}
-function project(gx,gy){let p=iso(gx,gy);return{x:cv.width*.5+p.x,y:cv.height*.47+p.y}}
-function drawPiece(px,py,fill,label,scale=1,dec='none'){let w=31*scale,h=39*scale;c.save();c.translate(px,py);if(dec==='aura'){c.strokeStyle='#ffe17a';c.lineWidth=3;c.beginPath();c.ellipse(0,0,25*scale,13*scale,0,0,Math.PI*2);c.stroke()}c.fillStyle=fill;c.strokeStyle='#3b2a19';c.lineWidth=2;c.beginPath();c.moveTo(-w/2,h/2);c.lineTo(-w*.42,-h*.28);c.lineTo(0,-h/2);c.lineTo(w*.42,-h*.28);c.lineTo(w/2,h/2);c.closePath();c.fill();c.stroke();if(dec==='crown'){c.fillStyle='#f8d56b';c.fillRect(-10*scale,-h/2-7*scale,20*scale,5*scale)}c.fillStyle='#21190f';c.font='bold '+(scale>0.8?17:13)*scale+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,0,4*scale);c.restore()}
-function floor(gx,gy,kind){let p=project(gx,gy);c.beginPath();c.moveTo(p.x,p.y-TILE*.36);c.lineTo(p.x+TILE*.72,p.y);c.lineTo(p.x,p.y+TILE*.36);c.lineTo(p.x-TILE*.72,p.y);c.closePath();c.fillStyle=kind;c.fill();c.strokeStyle='#1b252c';c.lineWidth=1;c.stroke()}
-function draw(){c.clearRect(0,0,cv.width,cv.height);c.fillStyle=zone==='lobby'?'#293a42':'#18242b';c.fillRect(0,0,cv.width,cv.height);let radius=zone==='lobby'?9:12;for(let gy=Math.max(0,y-radius);gy<Math.min(MH,y+radius);gy++)for(let gx=Math.max(0,x-radius);gx<Math.min(MW,x+radius);gx++){let wall=zone==='dungeon'&&world[gy][gx]===1;if(zone==='lobby'&&(gx<1||gy<1||gx>MW-2||gy>MH-2))wall=true;if(wall)continue;floor(gx,gy,zone==='lobby'?'#8b7652':((gx+gy)%2?'#6a6554':'#776d59'))}
-if(zone==='lobby'){const t=project(tele.x,tele.y);c.fillStyle='#42c8d0';c.globalAlpha=.7;c.beginPath();c.ellipse(t.x,t.y,34,16,0,0,Math.PI*2);c.fill();c.globalAlpha=1;c.fillStyle='#d8ffff';c.font='bold 15px sans-serif';c.textAlign='center';c.fillText('PORTAL',t.x,t.y-27);for(const n of npcs){let p=project(n.x,n.y);drawPiece(p.x,p.y-13,'#d4c29a','歩',.9);c.fillStyle='#fff';c.font='12px sans-serif';c.fillText(n.name,p.x,p.y-45)}}else{for(const e of enemies)if(e.hp>0){let p=project(e.x,e.y);drawPiece(p.x,p.y-12,'#bd806a',e.t,.9)}}
-for(const p of remote.values())if(p.zone===zone&&p.id!==myId){let q=project(p.x,p.y);drawPiece(q.x,q.y-12,p.skin||'#d9b66f','王',.9,p.orn)}
-let me=project(x,y);drawPiece(me.x,me.y-13,skin,'王将',1.08,orn);
- // Near-wall occlusion: walls are drawn only when visible around player; nearby front walls use opaque isometric blocks.
- if(zone==='dungeon')for(let gy=Math.max(0,y-5);gy<Math.min(MH,y+6);gy++)for(let gx=Math.max(0,x-6);gx<Math.min(MW,x+7);gx++)if(world[gy][gx]){let p=project(gx,gy);let dist=Math.abs(gx-x)+Math.abs(gy-y);if(dist>8)continue;let h=24+(gx*gy%3)*5;c.fillStyle='#4a5159';c.beginPath();c.moveTo(p.x-TILE*.7,p.y);c.lineTo(p.x,p.y-TILE*.34);c.lineTo(p.x+TILE*.7,p.y);c.lineTo(p.x,p.y+TILE*.34);c.closePath();c.fill();c.fillStyle='#303943';c.fillRect(p.x-TILE*.35,p.y-h,TILE*.7,h);c.fillStyle='#65717b';c.fillRect(p.x-TILE*.35,p.y-h,TILE*.7,4)}
-$('hud').textContent=(zone==='lobby'?'共通ロビー':'共通ダンジョン')+' ｜ 王将 '+x+','+y+' ｜ コイン '+coins}
-function walk(dx,dy){let nx=x+dx,ny=y+dy;if(nx<1||ny<1||nx>=MW-1||ny>=MH-1)return;if(zone==='dungeon'&&world[ny][nx])return;x=nx;y=ny;broadcast();draw()}
-function openNPC(n){$('dlgname').textContent=n.name;$('dlgtext').textContent=n.text;$('dlgchoices').innerHTML='';let b=document.createElement('button');b.textContent='聞いた';b.onclick=()=>{$('dialog').classList.remove('show');if(n.name==='依頼係'){missionTalk=true;mission()} };$('dlgchoices').append(b);$('dialog').classList.add('show')}
-function mission(){let s='';s+=missionTalk?'✓':'・';s+=' ロビーの依頼係と話す<br>';s+=kills>0?'✓':'・';s+=' 迷宮の敵を1体倒す<br>';s+=kills>0?'✓':'・';s+=' 探索報酬を獲得する';$('missions').innerHTML=s}
-function interact(){if(zone==='lobby'){let n=npcs.find(n=>Math.abs(n.x-x)+Math.abs(n.y-y)<=1);if(n){openNPC(n);return}if(Math.abs(tele.x-x)+Math.abs(tele.y-y)<=2){enterDungeon();return}addChat('システム','近くに調べられるものはありません。')}else{let e=enemies.find(e=>e.hp>0&&Math.abs(e.x-x)+Math.abs(e.y-y)<=1);if(e){e.hp--;if(e.hp<=0){coins+=5;kills++;addChat('システム',e.t+'を撃破。コイン+5');mission()}else addChat('システム',e.t+'に攻撃。残り耐久 '+e.hp);draw();return}addChat('システム','隣接する敵がいません。')}}
-function enterDungeon(){zone='dungeon';x=4;y=4;draw();broadcast();addChat('システム','共通ダンジョンに入りました。')}
-$('teleport').onclick=()=>zone==='lobby'?enterDungeon():(zone='lobby',x=5,y=6,draw(),broadcast(),addChat('システム','共通ロビーへ戻りました。'));
-$('action').onclick=interact;document.querySelectorAll('[data-move]').forEach(b=>{let [dx,dy]=b.dataset.move.split(',').map(Number);b.addEventListener('pointerdown',e=>{e.preventDefault();walk(dx,dy)})});
-$('skins').onclick=e=>{let b=e.target.closest('[data-skin]');if(!b)return;skin=b.dataset.skin;broadcast();draw()};document.querySelectorAll('[data-orn]').forEach(b=>b.onclick=()=>{orn=b.dataset.orn;broadcast();draw()});
-$('chatform').onsubmit=e=>{e.preventDefault();let t=$('msg').value.trim();if(!t)return;addChat(playerName,t);send(pkt('chat',{name:playerName,text:t}));$('msg').value=''};
-cv.addEventListener('pointerdown',e=>{let r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*cv.width/r.width,py=(e.clientY-r.top)*cv.height/r.height;let best=null,bd=1e9;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(Math.abs(dx)+Math.abs(dy)!==1)continue;let p=project(x+dx,y+dy),d=(p.x-px)**2+(p.y-py)**2;if(d<bd){bd=d;best=[dx,dy]}}if(best&&bd<10000)walk(...best)});
-setInterval(()=>{broadcast()},1500);setInterval(draw,900);addChat('システム','共通ロビーへようこそ。NPCに話しかけ、テレポーターから迷宮へ進みましょう。');generate();mission();draw();connect();
-})();
-</script></body></html>
+'use strict';
+const $=id=>document.getElementById(id);
+const ORTH=[[0,-1],[1,0],[0,1],[-1,0]],DIAG=[[1,-1],[1,1],[-1,1],[-1,-1]],D8=[...ORTH,...DIAG];
+const KN=[[1,-2],[2,-1],[2,1],[1,2],[-1,2],[-2,1],[-2,-1],[-1,-2]];
+const TL={WALL:0,FLOOR:1,SECRET:2,DOWN:3,UP:4,PORTAL:5,SHRINE:6,GATE:7};
+const WALKABLE=[0,1,0,1,1,1,1,1];           // index=tile type
+const SEED='komaMeikyuu-main';               // 全員共通。階層の地形は同じシードから生成される
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- 駒(装備)データ ---------- */
+const KIND={
+ '歩':{n:'歩兵',atk:2,d:'攻+2',price:30},
+ '香':{n:'香車',orth:3,atk:1,d:'縦横スライド3・攻+1',price:60},
+ '桂':{n:'桂馬',knight:1,spd:1,d:'桂跳び(壁越し)・速+1',price:70},
+ '銀':{n:'銀将',def:1,diag:2,d:'斜めスライド2・防+1',price:90},
+ '金':{n:'金将',def:2,hp:8,d:'防+2・体+8',price:110},
+ '角':{n:'角行',diag:5,spd:1,d:'斜めスライド5・速+1',price:140},
+ '飛':{n:'飛車',orth:5,atk:1,d:'縦横スライド5・攻+1',price:150},
+ 'と':{n:'と金',atk:4,def:1,d:'攻+4・防+1'},
+ '杏':{n:'成香',orth:6,atk:3,d:'縦横スライド6・攻+3'},
+ '圭':{n:'成桂',knight:1,spd:2,def:2,d:'桂跳び・速+2・防+2'},
+ '全':{n:'成銀',def:3,diag:3,hp:10,d:'斜め3・防+3・体+10'},
+ '馬':{n:'竜馬',diag:8,orth:2,spd:2,d:'斜め8・縦横2・速+2'},
+ '龍':{n:'龍王',orth:8,diag:2,atk:3,d:'縦横8・斜め2・攻+3'}};
+const PROMO={'歩':'と','香':'杏','桂':'圭','銀':'全','角':'馬','飛':'龍'};
+const BASEK=['歩','香','桂','銀','金','角','飛'];
+const LVCOL=['','#9aa4b2','#6fcf8a','#6ab7ff','#c78bff','#ffcf5a'];
+function itemEff(it){const k=KIND[it.kind],m=1+.4*(it.lv-1),r=n=>Math.round(n*m);
+ return{atk:r(k.atk||0),def:r(k.def||0),spd:r(k.spd||0),hp:r(k.hp||0),orth:k.orth?k.orth+it.lv-1:0,diag:k.diag?k.diag+it.lv-1:0,knight:k.knight||0}}
+function itemDesc(it){const e=itemEff(it),a=[];if(e.orth)a.push('縦横'+e.orth);if(e.diag)a.push('斜め'+e.diag);if(e.knight)a.push('桂跳び');
+ if(e.atk)a.push('攻+'+e.atk);if(e.def)a.push('防+'+e.def);if(e.spd)a.push('速+'+e.spd);if(e.hp)a.push('体+'+e.hp);return a.join(' ')}
+const itemName=it=>KIND[it.kind].n+' Lv'+it.lv;
+
+/* ---------- 敵データ ---------- */
+const EN={
+ pawn:{ch:'歩',n:'歩兵',hp:6,atk:3,def:0,xp:3,col:'#6d7686',step:ORTH},
+ lance:{ch:'香',n:'香車',hp:8,atk:4,def:0,xp:5,col:'#8a6d4a',slide:{d:ORTH,r:6}},
+ knight:{ch:'桂',n:'桂馬',hp:9,atk:5,def:0,xp:6,col:'#5f7d9a',leap:1},
+ silver:{ch:'銀',n:'銀将',hp:12,atk:5,def:1,xp:8,col:'#9aa6b6',slide:{d:DIAG,r:2},step:ORTH},
+ gold:{ch:'金',n:'金将',hp:16,atk:6,def:2,xp:10,col:'#b79a3d',step:D8},
+ bishop:{ch:'角',n:'角行',hp:11,atk:6,def:0,xp:9,col:'#7a5fa0',slide:{d:DIAG,r:7}},
+ rook:{ch:'飛',n:'飛車',hp:13,atk:7,def:1,xp:12,col:'#a05a4a',slide:{d:ORTH,r:7}},
+ archer:{ch:'弓',n:'弓兵',hp:7,atk:4,def:0,xp:6,col:'#4f8a6a',step:D8,shoot:5},
+ bomber:{ch:'爆',n:'爆弾兵',hp:5,atk:5,def:0,xp:5,col:'#a0603a',step:D8,boom:1},
+ ghost:{ch:'霊',n:'幽霊',hp:9,atk:5,def:0,xp:9,col:'#7a8fb0',step:D8,phase:1},
+ queen:{ch:'后',n:'女王',hp:18,atk:8,def:2,xp:16,col:'#b04a7a',slide:{d:D8,r:6}},
+ boss1:{ch:'金',n:'金将の番人',hp:70,atk:8,def:3,xp:60,col:'#c9a23a',step:D8,boss:1,summon:1},
+ boss2:{ch:'龍',n:'飛龍',hp:130,atk:12,def:4,xp:140,col:'#b8453a',slide:{d:ORTH,r:8},step:DIAG,boss:1,summon:1},
+ boss3:{ch:'竜',n:'竜王',hp:220,atk:17,def:6,xp:300,col:'#7a3fb0',slide:{d:D8,r:7},leap:1,boss:1,summon:1}};
+const POOL=[['pawn',1,10],['bomber',2,3],['lance',2,5],['knight',3,5],['archer',3,4],['silver',4,4],['bishop',4,4],['gold',5,3],['ghost',5,3],['rook',6,4],['queen',8,3]];
+function mkEnemy(type,x,y,f,id){const b=EN[type],s=1+.22*(f-1);
+ const hp=Math.round(b.hp*s);return{id,type,x,y,dx:x,dy:y,hp,mhp:hp,atk:b.atk+Math.floor((f-1)*.7),def:b.def+Math.floor((f-1)/3),asleep:true,alert:0,flash:0,cd:0}}
+
+/* ---------- 階層テーマ ---------- */
+const THEMES=[
+ {n:'歩の地下墓所',f1:'#4b505c',f2:'#444955',w:'#838c9d',wf:'#575f6e',acc:'#aab3c4'},
+ {n:'香の石窟',f1:'#5c4b3a',f2:'#54443a',w:'#9a7f5f',wf:'#6a5540',acc:'#d8b685'},
+ {n:'桂の氷穴',f1:'#3f5568',f2:'#394e60',w:'#8fb4d0',wf:'#5a7e9c',acc:'#bfe3ff'},
+ {n:'竜の火窟',f1:'#5e3b3b',f2:'#553535',w:'#a86a5a',wf:'#6e3d36',acc:'#ffb08a'}];
+const REGSUF=['の入口','の中庭','の外郭','の深部'];
+const LOBBY_THEME={n:'駒の広場',f1:'#8a6a44',f2:'#7e603d',w:'#caa86e',wf:'#8c6e40',acc:'#ffe3a1'};
+const themeOf=f=>f===0?LOBBY_THEME:THEMES[Math.floor((f-1)/3)%4];
+
+/* ---------- 視界(再帰シャドウキャスト) ---------- */
+const MULT=[[1,0,0,-1,-1,0,0,1],[0,1,-1,0,0,-1,1,0],[0,1,1,0,0,-1,-1,0],[1,0,0,1,-1,0,0,-1]];
+function fovCast(cx,cy,row,start,end,R,xx,xy,yx,yy,isB,mark){
+ if(start<end)return;let r2=R*R,ns=start;
+ for(let j=row;j<=R;j++){let dx=-j-1,dy=-j,blocked=false;
+  while(dx<=0){dx++;const X=cx+dx*xx+dy*xy,Y=cy+dx*yx+dy*yy,lS=(dx-.5)/(dy+.5),rS=(dx+.5)/(dy-.5);
+   if(start<rS)continue;else if(end>lS)break;
+   if(dx*dx+dy*dy<=r2)mark(X,Y);
+   if(blocked){if(isB(X,Y)){ns=rS;continue}else{blocked=false;start=ns}}
+   else if(isB(X,Y)&&j<R){blocked=true;fovCast(cx,cy,j+1,start,lS,R,xx,xy,yx,yy,isB,mark);ns=rS}}
+  if(blocked)break}}
+function fov(cx,cy,R,isB,mark){mark(cx,cy);for(let o=0;o<8;o++)fovCast(cx,cy,1,1,0,R,MULT[0][o],MULT[1][o],MULT[2][o],MULT[3][o],isB,mark)}
+
+/* ---------- ダンジョン生成 ---------- */
+function bossFor(f){return f%3===0?['boss1','boss2','boss3'][(f/3-1)%3]:null}
+function genFloor(f){
+ const w=64,h=46,rnd=mulberry(hashStr(SEED+':'+f)),ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+ const T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,rooms=[];
+ for(let i=0;i<500&&rooms.length<24;i++){const rw=ri(5,11),rh=ri(4,8),x=ri(2,w-rw-3),y=ri(2,h-rh-3);
+  if(rooms.some(r=>x<r.x+r.w+2&&x+rw+2>r.x&&y<r.y+r.h+2&&y+rh+2>r.y))continue;
+  rooms.push({x,y,w:rw,h:rh,cx:x+(rw>>1),cy:y+(rh>>1)})}
+ for(const r of rooms)for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)T[ix(x,y)]=1;
+ const order=[0],left=new Set(rooms.map((_,i)=>i));left.delete(0);
+ while(left.size){const l=rooms[order[order.length-1]];let b=-1,bd=1e9;for(const j of left){const d=Math.abs(rooms[j].cx-l.cx)+Math.abs(rooms[j].cy-l.cy);if(d<bd){bd=d;b=j}}order.push(b);left.delete(b)}
+ const corridor=(a,b)=>{const cells=[];let x=a.cx,y=a.cy;const st=(nx,ny)=>{if(T[ix(nx,ny)]===0){T[ix(nx,ny)]=1;cells.push([nx,ny])}};
+  const H_=()=>{while(x!==b.cx){x+=Math.sign(b.cx-x);st(x,y)}},V_=()=>{while(y!==b.cy){y+=Math.sign(b.cy-y);st(x,y)}};
+  if(rnd()<.5){H_();V_()}else{V_();H_()}return cells};
+ for(let i=1;i<order.length;i++)corridor(rooms[order[i-1]],rooms[order[i]]);   // 主経路: 必ずつながる(隠しなし)
+ let secretPass=0;
+ const nExtra=ri(3,6);
+ for(let k=0;k<nExtra;k++){const ia=ri(0,rooms.length-1),a=rooms[ia];
+  const near=rooms.map((r,i)=>[i,Math.abs(r.cx-a.cx)+Math.abs(r.cy-a.cy)]).filter(p=>p[0]!==ia).sort((p,q)=>p[1]-q[1]).slice(0,3);
+  const b=rooms[near[ri(0,near.length-1)][0]],cells=corridor(a,b);
+  if(rnd()<.75){const cand=cells.filter(([x,y])=>(T[ix(x-1,y)]===0&&T[ix(x+1,y)]===0)||(T[ix(x,y-1)]===0&&T[ix(x,y+1)]===0));
+   if(cand.length){const [x,y]=cand[cand.length>>1];T[ix(x,y)]=2;secretPass++}}}
+ const secretRooms=[],nSec=Math.min(4,2+Math.floor(f/3));
+ for(let tries=0;tries<200&&secretRooms.length<nSec;tries++){
+  const r=rooms[ri(0,rooms.length-1)],side=ri(0,3),d=ORTH[side];let ex,ey;
+  if(side===0){ex=ri(r.x,r.x+r.w-1);ey=r.y-1}else if(side===2){ex=ri(r.x,r.x+r.w-1);ey=r.y+r.h}else if(side===3){ex=r.x-1;ey=ri(r.y,r.y+r.h-1)}else{ex=r.x+r.w;ey=ri(r.y,r.y+r.h-1)}
+  let ok=true;const lx=-d[1],ly=d[0];
+  for(let k=0;k<=5&&ok;k++)for(let l=-2;l<=2;l++){const x=ex+d[0]*k+lx*l,y=ey+d[1]*k+ly*l;if(x<2||y<2||x>w-3||y>h-3||T[ix(x,y)]!==0){ok=false;break}}
+  if(!ok)continue;
+  const cx=ex+d[0]*3,cy=ey+d[1]*3;
+  T[ix(ex+d[0],ey+d[1])]=1;for(let yy=-1;yy<=1;yy++)for(let xx=-1;xx<=1;xx++)T[ix(cx+xx,cy+yy)]=1;
+  T[ix(ex,ey)]=2;secretRooms.push({cx,cy});secretPass++}
+ // 区域(4つの種からの最近傍)
+ const seeds=[0,1,2,3].map(()=>[ri(4,w-5),ri(4,h-5)]),Rg=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let b=0,bd=1e9;seeds.forEach((s,i)=>{const d=(s[0]-x)**2+(s[1]-y)**2;if(d<bd){bd=d;b=i}});Rg[ix(x,y)]=b}
+ // 階段
+ const rUp=rooms[order[0]],rDn=rooms[order[order.length-1]];
+ const up={x:rUp.cx,y:rUp.cy};T[ix(up.x,up.y)]=4;
+ const boss=bossFor(f),down=boss?{x:rDn.x+rDn.w-1,y:rDn.y+rDn.h-1}:{x:rDn.cx,y:rDn.cy};T[ix(down.x,down.y)]=3;
+ // 敵・物
+ const r2=mulberry(hashStr(SEED+':e'+f)),rj=(a,b)=>a+Math.floor(r2()*(b-a+1));
+ const ents=[],items=[],traps=new Map();let eid=1;
+ const occ=new Set([ix(up.x,up.y),ix(down.x,down.y)]);
+ const freeIn=(r)=>{for(let k=0;k<30;k++){const x=rj(r.x,r.x+r.w-1),y=rj(r.y,r.y+r.h-1);if(T[ix(x,y)]===1&&!occ.has(ix(x,y))){occ.add(ix(x,y));return[x,y]}}return null};
+ const pool=POOL.filter(p=>p[1]<=f),tw=pool.reduce((s,p)=>s+p[2],0);
+ const pick=()=>{let v=r2()*tw;for(const p of pool){v-=p[2];if(v<=0)return p[0]}return'pawn'};
+ for(let i=1;i<order.length;i++){const r=rooms[order[i]],isBossRoom=i===order.length-1&&boss;
+  const n=rj(1,2+(f>3?1:0)+(f>7?1:0));
+  for(let k=0;k<n;k++){const p=freeIn(r);if(p)ents.push(mkEnemy(pick(),p[0],p[1],f,eid++))}
+  if(isBossRoom){ents.push(mkEnemy(boss,rDn.cx,rDn.cy,f,eid++));occ.add(ix(rDn.cx,rDn.cy))}
+  if(r2()<.35){const p=freeIn(r);if(p)items.push({x:p[0],y:p[1],k:'chest',seed:rj(1,1e6)})}
+  if(r2()<.45){const p=freeIn(r);if(p)items.push({x:p[0],y:p[1],k:r2()<.5?'gold':(r2()<.6?'potion':'bomb'),v:rj(8,20)+f*6})}
+  if(r2()<.14&&!isBossRoom){const p=freeIn(r);if(p)T[ix(p[0],p[1])]=6}}
+ for(const s of secretRooms){items.push({x:s.cx,y:s.cy,k:'chest',rich:1,seed:rj(1,1e6)});occ.add(ix(s.cx,s.cy));
+  if(f>=3&&r2()<.5)ents.push(mkEnemy(pick(),s.cx+1,s.cy+1,f,eid++))}
+ for(let k=0;k<2+Math.floor(f/2);k++){const r=rooms[rj(1,rooms.length-1)],p=freeIn(r);if(p)traps.set(ix(p[0],p[1]),{shown:false})}
+ // スポーン付近の敵は眠らせたまま遠ざける
+ const E=ents.filter(e=>Math.abs(e.x-up.x)+Math.abs(e.y-up.y)>6);
+ return{w,h,T,Rg,rooms,ents:E,items,traps,up,down,secretRooms:secretRooms.length,secretPass,seeds,boss}}
+
+/* ---------- 広場(ロビー) ---------- */
+function genLobby(){
+ const w=36,h=26,T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,Rg=new Uint8Array(w*h);
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)T[ix(x,y)]=1;
+ for(const [x,y] of [[8,6],[27,6],[8,18],[27,18],[14,12],[21,12],[14,9],[21,9]])T[ix(x,y)]=0;
+ const cx=w>>1;T[ix(cx,3)]=5;T[ix(w-2,h>>1)]=7;T[ix(w-3,h>>1)]=1;
+ const npcs=[
+  {id:'guide',x:cx-5,y:h-6,ch:'歩',n:'案内人・歩之進',col:'#8fa6c8',role:'案内'},
+  {id:'deco',x:6,y:11,ch:'銀',n:'装飾師・銀次郎',col:'#cfd6e0',role:'装飾'},
+  {id:'quest',x:cx+7,y:10,ch:'金',n:'依頼人・金子',col:'#d6b04a',role:'依頼'},
+  {id:'shop',x:cx+9,y:17,ch:'飛',n:'商人・飛助',col:'#c0604d',role:'商店'},
+  {id:'smith',x:cx-9,y:17,ch:'角',n:'鍛冶師・角蔵',col:'#8a68b8',role:'鍛冶'}];
+ return{w,h,T,Rg,rooms:[],ents:[],items:[],traps:new Map(),up:{x:cx,y:h-4},down:{x:cx,y:3},spawn:{x:cx,y:h-5},npcs,secretRooms:0,seeds:[],lobby:true}}
+</script>
+<script>
+/* ================= ゲーム状態 ================= */
+let P=null,G=null;const SAVEKEY='komaMeikyuu_v1';
+const OPT={threat:true,sound:true};
+function defaultP(){return{name:'名無しの王',look:{wood:0,gloss:1,metal:1,crown:0,aura:0,trail:0,kanji:0},hp:30,maxhp:30,atk:4,def:1,spd:1,lv:1,xp:0,gold:60,potions:2,bombs:1,equip:[null,null,null,null],slots:4,bag:[],deepest:0,cnt:{kills:0,gold:0,secrets:0,chests:0,boss:0,byType:{}},quests:[],flags:{},nextId:1,x:0,y:0}}
+function loadSave(){try{const s=localStorage.getItem(SAVEKEY);if(s){P=Object.assign(defaultP(),JSON.parse(s));return true}}catch(e){}P=defaultP();return false}
+function saveGame(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
+function eq(){const a={atk:0,def:0,spd:0,hp:0,orth:0,diag:0,knight:0};
+ for(const it of P.equip)if(it){const e=itemEff(it);a.atk+=e.atk;a.def+=e.def;a.spd+=e.spd;a.hp+=e.hp;a.orth=Math.max(a.orth,e.orth);a.diag=Math.max(a.diag,e.diag);a.knight=Math.max(a.knight,e.knight)}return a}
+function st(){const a=eq();return{atk:P.atk+a.atk,def:P.def+a.def,spd:P.spd+a.spd,maxhp:P.maxhp+a.hp,orth:a.orth,diag:a.diag,knight:a.knight}}
+const idx=(x,y)=>y*G.w+x;
+const inb=(x,y)=>x>=0&&y>=0&&x<G.w&&y<G.h;
+const tileAt=(x,y)=>inb(x,y)?G.T[idx(x,y)]:0;
+const walk=(x,y)=>WALKABLE[tileAt(x,y)]===1;
+const opaque=(x,y)=>{const t=tileAt(x,y);return t===0||t===2};
+const enemyAt=(x,y)=>G.ents.find(e=>e.x===x&&e.y===y&&!e.dead);
+const npcAt=(x,y)=>G.npcs&&G.npcs.find(n=>n.x===x&&n.y===y);
+const itemAt=(x,y)=>G.items.find(i=>i.x===x&&i.y===y);
+let FX={parts:[],floats:[],shake:0,flash:0,seq:0};
+const rnd=()=>Math.random();
+function addFloat(x,y,text,col){FX.floats.push({x,y,text,col:col||'#fff',life:1})}
+function burst(x,y,col,n,sp){for(let i=0;i<(n||10);i++){const a=Math.random()*6.283,s=(sp||2)*(.4+Math.random());FX.parts.push({x:x+.5,y:y+.5,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.6,life:.5+Math.random()*.5,col,size:2+Math.random()*3})}}
+let hudTimer=0;
+function msg(t){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(hudTimer);hudTimer=setTimeout(()=>m.classList.remove('on'),2200);chatSys(t)}
+let toastTimer=0;
+function toast(t,ms){const m=$('toast');m.textContent=t;m.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>m.classList.remove('on'),ms||1600)}
+
+/* ---------- 階層移動 ---------- */
+function enterFloor(f,from){
+ moveCache=null;G=f===0?genLobby():genFloor(f);G.floor=f;G.turn=0;G.npcs=G.npcs||[];
+ const n=G.w*G.h;G.V=new Uint8Array(n);G.E=new Uint8Array(n);G.nextEid=1000;
+ const s=f===0?G.spawn:(from==='up'?G.down:G.up);P.x=s.x;P.y=s.y;P.dx=P.x;P.dy=P.y;
+ if(f>P.deepest)P.deepest=f;
+ G.regionShown=-1;cam.x=P.x+.5;cam.y=P.y+.5;
+ FX.parts.length=0;FX.floats.length=0;path=null;
+ updateFov();saveGame();
+ const th=themeOf(f);toast(f===0?'駒の広場':('地下'+f+'階'),1800);if(f)msg(th.n);
+ if(f>0&&G.boss)msg('⚠ この階には番人がいる…');
+ netSendPos(true);dirty.mini=true;refreshHud()}
+function updateFov(){
+ const V=G.V,E=G.E;V.fill(0);
+ if(G.lobby){V.fill(1);E.fill(1);return}
+ fov(P.x,P.y,9,opaque,(x,y)=>{if(inb(x,y)){V[idx(x,y)]=1;E[idx(x,y)]=1}});
+ for(const [k,t] of G.traps)if(V[k]&&Math.abs(k%G.w-P.x)<=1&&Math.abs(((k/G.w)|0)-P.y)<=1&&!t.shown&&Math.random()<.35)t.shown=true;
+ dirty.mini=true}
+
+/* ---------- プレイヤーの移動候補 ---------- */
+function otherAt(x,y){if(!G.floor)return null;for(const id in net.others){const o=net.others[id];if(o.floor===G.floor&&Math.round(o.x)===x&&Math.round(o.y)===y)return Object.assign({id},o)}return null}
+function playerMoves(){
+ const out=new Map(),a=st(),add=(x,y,kind,path)=>{const k=x+','+y;if(out.has(k))return;out.set(k,{x,y,kind,path,cap:enemyAt(x,y)||null,pvp:(!G.lobby&&otherAt(x,y))||null})};
+ for(const [dx,dy] of D8){const x=P.x+dx,y=P.y+dy;if(walk(x,y)&&!npcAt(x,y))add(x,y,'step',[[x,y]])}
+ const slide=(dirs,r)=>{for(const [dx,dy] of dirs){const path=[];for(let k=1;k<=r;k++){const x=P.x+dx*k,y=P.y+dy*k;if(!walk(x,y)||npcAt(x,y))break;path.push([x,y]);add(x,y,k===1?'step':'slide',path.slice());if(enemyAt(x,y)||(!G.lobby&&otherAt(x,y)))break}}};
+ if(a.orth)slide(ORTH,a.orth);if(a.diag)slide(DIAG,a.diag);
+ if(a.knight)for(const [dx,dy] of KN){const x=P.x+dx,y=P.y+dy;if(walk(x,y)&&!npcAt(x,y))add(x,y,'leap',[[x,y]])}
+ return out}
+let moveCache=null;
+function moves(){if(!moveCache)moveCache=playerMoves();return moveCache}
+
+/* ---------- ターン処理 ---------- */
+let busy=false;
+function endTurn(freeMove){
+ moveCache=null;
+ G.turn++;
+ if(!G.lobby){
+  if(!(freeMove&&Math.random()<Math.min(.5,st().spd*.04))){enemyPhase()}else{addFloat(P.x,P.y-1,'疾風!','#9fe8ff')}
+  if(G.turn%8===0&&P.hp<st().maxhp)P.hp++;
+ }
+ const sm=st().maxhp;if(P.hp>sm)P.hp=sm;
+ updateFov();moveCache=null;
+ if(!G.lobby&&Math.random()<.1)revealNear(1,.1,false);
+ checkRegion();refreshHud();
+ if(P.hp<=0)playerDeath()}
+function checkRegion(){if(G.lobby)return;const r=G.Rg[idx(P.x,P.y)];if(r!==G.regionShown){G.regionShown=r;msg('区域: '+themeOf(G.floor).n+REGSUF[r])}}
+function revealNear(rad,prob,sure){let found=0;
+ for(let y=P.y-rad;y<=P.y+rad;y++)for(let x=P.x-rad;x<=P.x+rad;x++){if(!inb(x,y))continue;const k=idx(x,y);
+  if(G.T[k]===2&&(sure||Math.random()<prob)){G.T[k]=1;found++;P.cnt.secrets++;burst(x,y,'#ffe27a',16,3);addFloat(x,y,'隠し通路!','#ffe27a')}
+  const t=G.traps.get(k);if(t&&!t.shown&&(sure||Math.random()<prob+.2)){t.shown=true;addFloat(x,y,'罠','#ff8a7a')}}
+ if(found){toast('隠し通路を発見!');sfx('find');dirty.mini=true}return found}
+
+/* ---------- 戦闘 ---------- */
+function calcDmg(atk,def){return Math.max(1,atk-Math.floor(def*.8)+Math.floor(Math.random()*3)-1)}
+function hurtPlayer(dmg,srcName){
+ const sp=st().spd;if(Math.random()<Math.min(.35,sp*.025)){addFloat(P.x,P.y-1,'回避','#9fe8ff');return 0}
+ P.hp-=dmg;FX.shake=Math.max(FX.shake,6);FX.flash=.35;P.flash=1;addFloat(P.x,P.y-1,'-'+dmg,'#ff6a5a');burst(P.x,P.y,'#ff5a4d',8);sfx('hurt');
+ return dmg}
+function hitEnemy(e,dmg){e.hp-=dmg;e.flash=1;e.asleep=false;e.alert=14;addFloat(e.x,e.y-1,'-'+dmg,'#ffd45a');burst(e.x,e.y,'#ffd45a',6);sfx('hit');
+ if(e.hp<=0)killEnemy(e)}
+function killEnemy(e){e.dead=true;const b=EN[e.type];G.ents=G.ents.filter(x=>x!==e);
+ burst(e.x,e.y,b.col,20,3.5);FX.shake=Math.max(FX.shake,b.boss?14:3);
+ const xp=Math.round(b.xp*(1+(G.floor-1)*.15));gainXp(xp);
+ const g=Math.round((b.xp*.9+rnd()*b.xp)*(1+G.floor*.1));P.gold+=g;P.cnt.gold+=g;
+ P.cnt.kills++;P.cnt.byType[e.type]=(P.cnt.byType[e.type]||0)+1;addFloat(e.x,e.y-1.4,'+'+g+'G','#ffe27a');
+ if(b.boss){P.cnt.boss++;toast('番人撃破!',2200);const kind=PROMO[BASEK[Math.floor(rnd()*BASEK.length)]];giveItem({kind,lv:clamp(2+Math.floor(G.floor/4),2,5)},true);P.potions+=2;msg('番人を倒した! 階段が開かれた')}
+ else if(rnd()<.14+G.floor*.005){dropAt(e.x,e.y)}
+ else if(rnd()<.12){G.items.push({x:e.x,y:e.y,k:'potion',v:1})}
+ netSendPos(true)}
+function dropAt(x,y){const f=G.floor,kind=BASEK[Math.floor(rnd()*BASEK.length)],lv=clamp(1+Math.floor(rnd()*rnd()*(f/2+1.6)),1,5);G.items.push({x,y,k:'equip',it:{kind,lv}})}
+function gainXp(n){P.xp+=n;let up=false;while(P.xp>=10+P.lv*12){P.xp-=10+P.lv*12;P.lv++;P.maxhp+=6;if(P.lv%2===0)P.atk++;if(P.lv%3===0)P.def++;if(P.lv%4===0)P.spd++;up=true}
+ if(up){P.hp=Math.min(st().maxhp,P.hp+Math.ceil(st().maxhp*.3));toast('レベルアップ! Lv'+P.lv);sfx('lvl');burst(P.x,P.y,'#ffe27a',30,4)}}
+function giveItem(it,quiet){it.id=P.nextId++;P.bag.push(it);if(!quiet)msg('入手: '+itemName(it));else msg('入手: '+itemName(it));sfx('get')}
+function attackEnemy(e){const dmg=calcDmg(st().atk,e.def);hitEnemy(e,dmg);return dmg}
+function attackOther(o){const dmg=calcDmg(st().atk,0);netSend({t:'hit',to:o.id,dmg,from:P.name});addFloat(Math.round(o.x),Math.round(o.y)-1,'-'+dmg,'#ffd45a');sfx('hit')}
+
+/* ---------- プレイヤー行動 ---------- */
+function stepTo(x,y){const px=P.x,py=P.y;P.x=x;P.y=y;trailSpawn(px,py);
+ const it=itemAt(x,y);if(it)pickup(it);
+ const k=idx(x,y),tr=G.traps.get(k);let stop=false;
+ if(tr){tr.shown=true;const d=3+G.floor+Math.floor(Math.random()*3);G.traps.delete(k);addFloat(x,y-1,'罠!','#ff8a7a');hurtPlayer(d,'罠');msg('罠にかかった! -'+d);stop=true}
+ return stop}
+function pickup(it){
+ if(it.k==='gold'){P.gold+=it.v;P.cnt.gold+=it.v;addFloat(P.x,P.y-1,'+'+it.v+'G','#ffe27a');sfx('coin')}
+ else if(it.k==='potion'){P.potions+=it.v>5?1:it.v;msg('薬を拾った');sfx('get')}
+ else if(it.k==='bomb'){P.bombs++;msg('爆弾を拾った');sfx('get')}
+ else if(it.k==='equip'){giveItem(it.it)}
+ else if(it.k==='chest'){openChest(it)}
+ G.items=G.items.filter(i=>i!==it)}
+function openChest(c){const r=mulberry(c.seed),f=Math.max(1,G.floor);P.cnt.chests++;burst(c.x,c.y,'#ffd45a',24,3.5);sfx('chest');
+ const g=Math.round((20+r()*30)*f*(c.rich?2.2:1));P.gold+=g;P.cnt.gold+=g;let t='宝箱! '+g+'G';
+ if(r()<(c.rich?1:.45)){const kind=BASEK[Math.floor(r()*BASEK.length)],lv=clamp(1+Math.floor(r()*r()*(f/2+1.6))+(c.rich?1:0),1,5);giveItem({kind,lv},true);t+=' ＋'+KIND[kind].n+'Lv'+lv}
+ if(r()<.5){P.potions++;t+=' ＋薬'}if(r()<.3){P.bombs++;t+=' ＋爆弾'}
+ toast(t,2000);msg(t)}
+function doMove(m){
+ if(busy||P.hp<=0)return false;
+ const path=m.path;let acted=false;
+ for(let i=0;i<path.length;i++){const [x,y]=path[i];const e=enemyAt(x,y),o=!G.lobby&&otherAt(x,y);
+  if(e){attackEnemy(e);if(e.dead){if(!enemyAt(x,y))stepTo(x,y)}acted=true;break}
+  if(o){attackOther(o);acted=true;break}
+  if(stepTo(x,y)){acted=true;break}
+  acted=true}
+ if(acted){sfx('move');endTurn(!(m.cap||m.pvp));return true}return false}
+function tryDir(dx,dy){if(P.hp<=0||dialogOpen||modalOpen)return;const x=P.x+dx,y=P.y+dy;
+ const n=npcAt(x,y);if(n){talkTo(n);return}
+ const m=moves().get(x+','+y);if(m){path=null;doMove(m)}else if(tileAt(x,y)===2)bumpWall()}
+function bumpWall(){if(Math.random()<.12){revealNear(1,1,true);endTurn()}}
+function waitSearch(){if(P.hp<=0||dialogOpen||modalOpen)return;path=null;
+ if(!G.lobby){const f=revealNear(2,.55,false);if(!f)addFloat(P.x,P.y-1,'…','#cfd6e0')}
+ sfx('wait');endTurn(false)}
+function contextAct(){if(P.hp<=0||dialogOpen||modalOpen)return;const t=tileAt(P.x,P.y);
+ if(t===TL.DOWN){enterFloor(G.floor+1,'down');return}
+ if(t===TL.UP){if(G.floor<=1){enterFloor(0)}else enterFloor(G.floor-1,'up');return}
+ if(t===TL.PORTAL){portalMenu();return}
+ if(t===TL.GATE){gateMenu();return}
+ if(t===TL.SHRINE){if(!G.shrineUsed){G.shrineUsed=new Set()}const k=idx(P.x,P.y);if(G.shrineUsed.has(k)){msg('泉は枯れている')}else{G.shrineUsed.add(k);P.hp=st().maxhp;toast('泉の力で全回復!');burst(P.x,P.y,'#7fd6ff',30,3);sfx('lvl')}endTurn(false);return}
+ waitSearch()}
+function usePotion(){if(P.hp<=0||dialogOpen||modalOpen)return;if(P.potions<=0){msg('薬がない');return}if(P.hp>=st().maxhp){msg('体力は満タン');return}
+ P.potions--;const h=Math.max(15,Math.ceil(st().maxhp*.4));P.hp=Math.min(st().maxhp,P.hp+h);addFloat(P.x,P.y-1,'+'+h,'#7dff9a');burst(P.x,P.y,'#7dff9a',12);sfx('heal');endTurn(false)}
+function useBomb(){if(P.hp<=0||dialogOpen||modalOpen)return;if(P.bombs<=0){msg('爆弾がない');return}if(G.lobby){msg('ここでは使えない');return}
+ P.bombs--;burst(P.x,P.y,'#ff9a3a',40,5);FX.shake=12;sfx('boom');
+ for(const e of G.ents.slice()){if(Math.abs(e.x-P.x)<=1&&Math.abs(e.y-P.y)<=1)hitEnemy(e,8+G.floor*2+st().atk)}
+ revealNear(2,1,true);endTurn(false)}
+
+/* ---------- 敵AI ---------- */
+function bfsField(sx,sy,lim){const f=new Int16Array(G.w*G.h).fill(-1),q=[[sx,sy]];f[idx(sx,sy)]=0;
+ for(let h=0;h<q.length;h++){const [x,y]=q[h],d=f[idx(x,y)];if(d>=lim)continue;
+  for(const [dx,dy] of D8){const nx=x+dx,ny=y+dy;if(!walk(nx,ny)||f[idx(nx,ny)]>=0)continue;
+   if(dx&&dy&&(!walk(x+dx,y)&&!walk(x,y+dy))&&false)continue;f[idx(nx,ny)]=d+1;q.push([nx,ny])}}
+ return f}
+// 敵が到達(攻撃)できるマス: {x,y,fx,fy(直前のマス),hit}
+function reach(e){const b=EN[e.type],out=[],free=(x,y)=>b.phase?inb(x,y):walk(x,y),occ=(x,y)=>G.ents.some(o=>o!==e&&o.x===x&&o.y===y);
+ const push=(x,y,fx,fy)=>out.push({x,y,fx,fy,hit:x===P.x&&y===P.y});
+ if(b.step)for(const [dx,dy] of b.step){const x=e.x+dx,y=e.y+dy;if(free(x,y)&&!occ(x,y))push(x,y,e.x,e.y)}
+ if(b.slide)for(const [dx,dy] of b.slide.d){let fx=e.x,fy=e.y;for(let k=1;k<=b.slide.r;k++){const x=e.x+dx*k,y=e.y+dy*k;if(!free(x,y)||occ(x,y))break;push(x,y,fx,fy);if(x===P.x&&y===P.y)break;fx=x;fy=y}}
+ if(b.leap)for(const [dx,dy] of KN){const x=e.x+dx,y=e.y+dy;if(free(x,y)&&!occ(x,y))push(x,y,e.x,e.y)}
+ if(b.shoot){for(const [dx,dy] of D8){for(let k=1;k<=b.shoot;k++){const x=e.x+dx*k,y=e.y+dy*k;if(!walk(x,y)||occ(x,y))break;if(x===P.x&&y===P.y){out.push({x,y,fx:e.x,fy:e.y,hit:true,shot:true});break}}}}
+ return out}
+function enemyPhase(){
+ const dist=bfsField(P.x,P.y,26);
+ for(const e of G.ents.slice()){if(e.dead||P.hp<=0)continue;const b=EN[e.type];
+  const cheb=Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y));
+  if(e.asleep){if(G.V[idx(e.x,e.y)]&&cheb<=7&&Math.random()<.7){e.asleep=false;e.alert=14;addFloat(e.x,e.y-1,'!','#ffcf5a')}else continue}
+  if(G.V[idx(e.x,e.y)])e.alert=14;else e.alert--;
+  if(b.summon&&e.alert>0&&++e.cd%6===0){let n=0;for(const [dx,dy] of D8){const x=e.x+dx,y=e.y+dy;if(n<2&&walk(x,y)&&!enemyAt(x,y)&&!(x===P.x&&y===P.y)){const s=mkEnemy('pawn',x,y,G.floor,G.nextEid++);s.asleep=false;s.alert=14;G.ents.push(s);n++;burst(x,y,'#c9a23a',8)}}if(n){addFloat(e.x,e.y-1,'召喚','#ffcf5a');continue}}
+  if(b.boom&&cheb<=1){explode(e);continue}
+  const R=reach(e),hit=R.find(r=>r.hit);
+  if(hit){const dmg=calcDmg(e.atk,st().def);
+   if(hit.fx!==e.x||hit.fy!==e.y){if(!(hit.fx===P.x&&hit.fy===P.y)){e.x=hit.fx;e.y=hit.fy}}
+   if(hit.shot){burst(P.x,P.y,'#9fe8a0',6);addFloat(e.x,e.y-1,'射','#9fe8a0')}
+   hurtPlayer(dmg,b.n);e.flash=.6;continue}
+  if(e.alert<=0)continue;
+  // 近づく
+  const dfield=b.phase?null:dist;const dv=(x,y)=>b.phase?Math.max(Math.abs(x-P.x),Math.abs(y-P.y)):(dfield[idx(x,y)]<0?999:dfield[idx(x,y)]);
+  const cur=dv(e.x,e.y);let best=null,bd=cur;
+  const free=R.filter(r=>!(r.x===P.x&&r.y===P.y)&&!enemyAt(r.x,r.y));
+  for(const r of free){const d=dv(r.x,r.y);if(d<bd||(d===bd&&best&&Math.random()<.3)){bd=d;best=r}}
+  if(best&&bd<cur+(Math.random()<.05?1:0)){e.x=best.x;e.y=best.y}
+  else if(!best&&cur>=999&&free.length&&Math.random()<.3){const r=free[Math.floor(Math.random()*free.length)];e.x=r.x;e.y=r.y}}}
+function explode(e){burst(e.x,e.y,'#ff9a3a',30,5);FX.shake=10;sfx('boom');
+ if(Math.abs(P.x-e.x)<=1&&Math.abs(P.y-e.y)<=1)hurtPlayer(Math.round(calcDmg(e.atk,st().def)*1.4),'爆');
+ for(const o of G.ents.slice())if(o!==e&&Math.abs(o.x-e.x)<=1&&Math.abs(o.y-e.y)<=1)hitEnemy(o,6);
+ e.dead=true;G.ents=G.ents.filter(x=>x!==e);P.cnt.kills++;P.cnt.byType[e.type]=(P.cnt.byType[e.type]||0)+1}
+function playerDeath(){path=null;dialogOpen=false;$('dlg').classList.remove('on');
+ const lost=Math.floor(P.gold/2);P.gold-=lost;P.hp=st().maxhp;saveGame();
+ modal(`<h2>倒れた…</h2><p>王は力尽きた。所持金の半分(${lost}G)を失い、広場へ戻された。</p><p class="muted">装備・レベル・持ち物は失われません。</p><div class="row"><button class="gold" data-a="closeDeath">広場へ</button></div>`,'death');
+ net.dead=true}
+</script>
+<script>
+/* ================= 見た目 ================= */
+const WOODS=[['柾目','#f0d49a','#c99a5a'],['榧','#f4e3b2','#d1b06a'],['黒檀','#5a4334','#2a1c14'],['紫檀','#b0584a','#6a2a20'],['桜','#f4cdcd','#d59a9a'],['青藍','#8fb3e0','#47699c'],['翠','#a6dbb4','#559a6a']];
+const METALS=[['なし',null],['銀','#dfe6ee'],['金','#f2c94c'],['銅','#d98a57']];
+const AURAS=[['なし',null],['金','255,214,90'],['蒼','110,180,255'],['紅','255,90,90'],['翠','110,255,170'],['紫','190,120,255']];
+const TRAILS=[['なし'],['火花'],['桜'],['雪'],['影']];
+const CROWNS=['なし','小冠','大冠','兜角'];
+const KCOLS=[['墨','#1b1208'],['朱','#b5231a'],['金','#e8b84a'],['白','#f5f0e0']];
+const cv=$('cv'),ctx=cv.getContext('2d'),mini=$('mini'),mctx=mini.getContext('2d');
+const cam={x:0,y:0},view={zoom:1,w:0,h:0,dpr:1};let path=null;const dirty={mini:true};
+const K=.62;
+function resize(){const d=Math.min(2,window.devicePixelRatio||1);view.dpr=d;view.w=innerWidth;view.h=innerHeight;cv.width=view.w*d;cv.height=view.h*d}
+addEventListener('resize',resize);resize();
+const TS=()=>Math.max(30,Math.min(view.w,view.h*1.4)/13)*view.zoom;
+
+/* 駒(五角形)の描画。w=半幅, h=高さ。base=足元中心 */
+function drawPiece(c,cx,by,w,h,o){
+ const{f1,f2,kanji,kcol,gloss,metal,edge,crown,rot,alpha,wood}=o;
+ c.save();if(alpha!=null)c.globalAlpha=alpha;c.translate(cx,by);
+ const pts=(s,ox,oy)=>[[ox,-h+oy],[w*.8*s+ox,-h*.7+oy],[w*s+ox,oy],[-w*s+ox,oy],[-w*.8*s+ox,-h*.7+oy]];
+ const poly=p=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath()};
+ // 影
+ c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(w*.1,0,w*1.15,w*.32,0,0,6.283);c.fill();
+ // 厚み(側面)
+ poly(pts(1,w*.22,-h*.05));c.fillStyle=o.side||'#00000055';c.fill();
+ poly(pts(1,w*.22,-h*.05));c.fillStyle='rgba(0,0,0,.35)';c.fill();
+ // 表面
+ poly(pts(1,0,0));const g=c.createLinearGradient(0,-h,0,0);g.addColorStop(0,f1);g.addColorStop(1,f2);c.fillStyle=g;c.fill();
+ c.save();poly(pts(1,0,0));c.clip();
+ if(wood){c.strokeStyle='rgba(60,30,10,.22)';c.lineWidth=Math.max(1,w*.04);for(let i=0;i<7;i++){const x=-w+i*w*.33;c.beginPath();c.moveTo(x,-h);c.bezierCurveTo(x+w*.25,-h*.6,x-w*.2,-h*.3,x+w*.1,0);c.stroke()}}
+ if(gloss){c.fillStyle='rgba(255,255,255,'+(gloss===2?.38:.2)+')';c.beginPath();c.moveTo(-w,-h*.2);c.lineTo(-w*.1,-h);c.lineTo(w*.25,-h);c.lineTo(-w,-h*.02);c.fill();
+  if(gloss===2){c.fillStyle='rgba(255,255,255,.18)';c.fillRect(-w,-h*.5,w*2,h*.06)}}
+ c.restore();
+ poly(pts(1,0,0));c.lineWidth=Math.max(1.5,w*.08);c.strokeStyle=metal||edge||'rgba(30,18,8,.85)';c.stroke();
+ if(metal){poly(pts(.9,0,-h*.03));c.lineWidth=Math.max(1,w*.03);c.strokeStyle='rgba(255,255,255,.35)';c.stroke()}
+ c.fillStyle=kcol;c.font='900 '+Math.round(h*(kanji.length>1?.3:.46))+'px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';c.textAlign='center';c.textBaseline='middle';
+ if(rot){c.save();c.translate(0,-h*.42);c.rotate(Math.PI);c.fillText(kanji,0,0);c.restore()}else c.fillText(kanji,0,-h*.4);
+ if(crown){c.fillStyle='#f2c94c';c.strokeStyle='#8a5a10';c.lineWidth=1;const cw=w*(crown===2?.7:.45),ch=h*(crown===2?.26:.18),y0=-h-ch*.1;
+  if(crown===3){c.beginPath();c.moveTo(-w*.5,y0+h*.05);c.lineTo(-w*.8,y0-h*.22);c.lineTo(-w*.15,y0);c.moveTo(w*.5,y0+h*.05);c.lineTo(w*.8,y0-h*.22);c.lineTo(w*.15,y0);c.lineWidth=Math.max(2,w*.12);c.strokeStyle='#f2c94c';c.stroke()}
+  else{c.beginPath();c.moveTo(-cw,y0);c.lineTo(-cw,y0-ch*.6);c.lineTo(-cw*.5,y0-ch*.2);c.lineTo(0,y0-ch);c.lineTo(cw*.5,y0-ch*.2);c.lineTo(cw,y0-ch*.6);c.lineTo(cw,y0);c.closePath();c.fill();c.stroke()}}
+ c.restore()}
+function lookStyle(l){const w=WOODS[l.wood]||WOODS[0],m=METALS[l.metal]||METALS[0];return{f1:w[1],f2:w[2],kanji:'王',kcol:KCOLS[l.kanji][1],gloss:l.gloss,metal:m[1],crown:l.crown,wood:true}}
+function drawAura(c,cx,cy,r,l,t){const a=AURAS[l.aura];if(!a||!a[1])return;const p=.85+.15*Math.sin(t*3);
+ const g=c.createRadialGradient(cx,cy,r*.1,cx,cy,r*p);g.addColorStop(0,'rgba('+a[1]+',.55)');g.addColorStop(1,'rgba('+a[1]+',0)');c.fillStyle=g;c.beginPath();c.arc(cx,cy,r*p,0,6.283);c.fill()}
+function trailSpawn(x,y){const l=P.look,tr=l.trail;if(!tr)return;const n=tr===4?1:5;
+ for(let i=0;i<n;i++){const cols=[0,'#ffb03a','#ffb7d0','#ffffff','#2a2a3a'][tr];FX.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*.8,vy:tr===3?.6:-.5-Math.random()*.6,life:.9,col:cols,size:tr===4?10:2+Math.random()*3,ghost:tr===4})}}
+
+/* ================= 描画 ================= */
+let lastT=0,gt=0;
+function render(now){
+ const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;gt+=dt;
+ const d=view.dpr,W=view.w,Hh=view.h;ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#04060a';ctx.fillRect(0,0,W,Hh);
+ if(!G||!P){requestAnimationFrame(render);return}
+ const S=TS(),th=themeOf(G.floor),wallH=S*.95,sk=S*K;
+ // カメラ
+ P.dx+=(P.x-P.dx)*Math.min(1,dt*16);P.dy+=(P.y-P.dy)*Math.min(1,dt*16);
+ cam.x+=(P.dx+.5-cam.x)*Math.min(1,dt*10);cam.y+=(P.dy+.5-cam.y)*Math.min(1,dt*10);
+ let sx0=0,sy0=0;if(FX.shake>0){sx0=(Math.random()-.5)*FX.shake;sy0=(Math.random()-.5)*FX.shake;FX.shake=Math.max(0,FX.shake-dt*40)}
+ ctx.save();ctx.translate(sx0,sy0);
+ const X=x=>(x-cam.x)*S+W/2,Y=y=>(y-cam.y)*sk+Hh*.48;
+ const x0=Math.max(0,Math.floor(cam.x-W/2/S)-1),x1=Math.min(G.w-1,Math.ceil(cam.x+W/2/S)+1);
+ const y0=Math.max(0,Math.floor(cam.y-Hh*.48/sk)-1),y1=Math.min(G.h-1,Math.ceil(cam.y+Hh*.52/sk)+2);
+ const V=G.V,E=G.E,T=G.T,w=G.w;
+ const mv=(!dialogOpen&&!modalOpen)?moves():null;
+ // --- 床
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=y*w+x;if(!E[k])continue;const t=T[k];if(t===0||t===2)continue;
+  const sx=X(x),sy=Y(y);ctx.fillStyle=((x+y)&1)?th.f1:th.f2;
+  if(!G.lobby){const r=G.Rg[k];ctx.fillStyle=tint(ctx.fillStyle,r)}
+  ctx.fillRect(sx,sy,S+1,sk+1);
+  if(G.lobby&&((x+y)&1)===0){ctx.fillStyle='rgba(255,255,255,.04)';ctx.fillRect(sx,sy,S,sk)}
+  if(t===TL.DOWN||t===TL.UP){ctx.fillStyle=t===TL.DOWN?'#1b1410':'#d8d2c0';ctx.fillRect(sx+S*.12,sy+sk*.1,S*.76,sk*.8);ctx.fillStyle=t===TL.DOWN?'#3a2c20':'#b4ad98';for(let i=0;i<4;i++)ctx.fillRect(sx+S*.12,sy+sk*(.1+.2*i),S*.76,sk*.12);
+   ctx.fillStyle='#ffe27a';ctx.font='bold '+S*.34+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t===TL.DOWN?'▼':'▲',sx+S/2,sy+sk/2)}
+  else if(t===TL.PORTAL){portal(sx+S/2,sy+sk/2,S,'#8fe0ff')}
+  else if(t===TL.GATE){portal(sx+S/2,sy+sk/2,S,'#ffd36a');ctx.fillStyle='#fff';ctx.font='bold '+S*.2+'px sans-serif';ctx.textAlign='center';ctx.fillText('将棋',sx+S/2,sy+sk/2+S*.02)}
+  else if(t===TL.SHRINE){const used=G.shrineUsed&&G.shrineUsed.has(k);ctx.fillStyle=used?'#3a4048':'#3d8fcf';ctx.beginPath();ctx.ellipse(sx+S/2,sy+sk/2,S*.34,sk*.34,0,0,6.283);ctx.fill();if(!used){ctx.strokeStyle='rgba(200,240,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(sx+S/2,sy+sk/2,S*(.18+.08*Math.sin(gt*3)),sk*(.18+.08*Math.sin(gt*3)),0,0,6.283);ctx.stroke()}}
+  const tr=G.traps.get(k);if(tr&&tr.shown){ctx.fillStyle='#d9d9d9';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(sx+S*(.2+.25*i),sy+sk*.75);ctx.lineTo(sx+S*(.3+.25*i),sy+sk*.3);ctx.lineTo(sx+S*(.4+.25*i),sy+sk*.75);ctx.fill()}}
+  if(!V[k]){ctx.fillStyle='rgba(2,4,8,.58)';ctx.fillRect(sx,sy,S+1,sk+1)}}
+ // --- 危険表示・移動候補
+ if(mv&&P.hp>0){
+  if(OPT.threat&&!G.lobby){ctx.fillStyle='rgba(255,60,50,.22)';const seen=new Set();
+   for(const e of G.ents){if(e.asleep||!V[idx(e.x,e.y)])continue;for(const r of reach(e)){const k=r.x+','+r.y;if(seen.has(k))continue;seen.add(k);if(!V[idx(r.x,r.y)])continue;ctx.fillRect(X(r.x)+1,Y(r.y)+1,S-2,sk-2)}}}
+  for(const m of mv.values()){const sx=X(m.x),sy=Y(m.y);
+   if(m.cap||m.pvp){ctx.strokeStyle='rgba(255,90,70,.95)';ctx.lineWidth=2.5;ctx.strokeRect(sx+2,sy+2,S-4,sk-4)}
+   else{ctx.fillStyle=m.kind==='step'?'rgba(255,226,122,.18)':m.kind==='slide'?'rgba(120,200,255,.28)':'rgba(190,140,255,.32)';ctx.fillRect(sx+2,sy+2,S-4,sk-4);
+    ctx.fillStyle=m.kind==='step'?'rgba(255,226,122,.55)':m.kind==='slide'?'rgba(150,215,255,.9)':'rgba(205,160,255,.95)';ctx.beginPath();ctx.arc(sx+S/2,sy+sk/2,Math.max(2,S*.06),0,6.283);ctx.fill()}}}
+ if(path&&path.length){ctx.strokeStyle='rgba(255,226,122,.55)';ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(X(P.dx+.5),Y(P.dy+.5));for(const p of path)ctx.lineTo(X(p[0]+.5),Y(p[1]+.5));ctx.stroke();ctx.setLineDash([])}
+ // --- 壁と物体を奥から
+ const ents=[];
+ for(const i of G.items)ents.push({y:i.y,k:'item',o:i});
+ for(const n of G.npcs)ents.push({y:n.y,k:'npc',o:n});
+ for(const e of G.ents)ents.push({y:e.dy,k:'en',o:e});
+ for(const id in net.others){const o=net.others[id];if(o.floor===G.floor)ents.push({y:o.dy,k:'other',o:o,id})}
+ ents.push({y:P.dy,k:'me'});
+ ents.sort((a,b)=>a.y-b.y);let ei=0;
+ for(let y=y0;y<=y1;y++){
+  for(let x=x0;x<=x1;x++){const k=y*w+x;if(!E[k])continue;const t=T[k];if(t!==0&&t!==2)continue;
+   const sx=X(x),sy=Y(y),vis=V[k];
+   // 見えない奥の壁は、隣に既知の床があるときだけ描く
+   const south=(y+1<G.h)?T[k+w]:0,southOpen=south!==0&&south!==2;
+   ctx.fillStyle=th.w;ctx.fillRect(sx,sy-wallH,S+1,sk+1);
+   if(southOpen||!E[k+w]){ctx.fillStyle=th.wf;ctx.fillRect(sx,sy-wallH+sk,S+1,wallH);ctx.fillStyle='rgba(0,0,0,.18)';for(let b=0;b<3;b++)ctx.fillRect(sx,sy-wallH+sk+wallH*(b+1)/3-1,S+1,1.5)}
+   ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(sx,sy-wallH,S+1,2);
+   if(t===2&&vis&&Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<=2&&Math.sin(gt*5+x*3+y)>.3){ctx.fillStyle='rgba(255,236,150,.85)';const px=sx+S*(.2+.6*((x*7+y*3)%5)/5),py=sy-wallH+sk+wallH*.4;ctx.fillRect(px,py,3,3);ctx.fillRect(px-2,py+1,7,1)}
+   if(!vis){ctx.fillStyle='rgba(2,4,8,.55)';ctx.fillRect(sx,sy-wallH,S+1,sk+wallH+1)}}
+  while(ei<ents.length&&Math.floor(ents[ei].y+.0001)<=y){drawEnt(ents[ei],X,Y,S,sk,th);ei++}}
+ // --- 粒子・数字
+ for(const p of FX.parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life<=0)continue;ctx.globalAlpha=Math.max(0,Math.min(1,p.life*1.4));ctx.fillStyle=p.col;
+  if(p.ghost){drawPiece(ctx,X(p.x),Y(p.y)+S*.2,S*.2,S*.55,{...lookStyle(P.look),alpha:.25*p.life,kcol:'#fff3'})}else ctx.fillRect(X(p.x),Y(p.y)-p.size*.5-(1-Math.max(0,p.life))*S*.4,p.size,p.size)}
+ ctx.globalAlpha=1;FX.parts=FX.parts.filter(p=>p.life>0);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.max(13,S*.3)+'px sans-serif';
+ for(const f of FX.floats){f.life-=dt*.8;f.y-=dt*.9;ctx.globalAlpha=Math.max(0,f.life);ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(f.text,X(f.x+.5),Y(f.y)-S*.5);ctx.fillStyle=f.col;ctx.fillText(f.text,X(f.x+.5),Y(f.y)-S*.5)}
+ ctx.globalAlpha=1;FX.floats=FX.floats.filter(f=>f.life>0);
+ ctx.restore();
+ // --- 暗がり(ランタン)
+ if(!G.lobby){const g=ctx.createRadialGradient(W/2,Hh*.48,S*3,W/2,Hh*.48,Math.max(W,Hh)*.7);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.65)');ctx.fillStyle=g;ctx.fillRect(0,0,W,Hh)}
+ if(FX.flash>0){ctx.fillStyle='rgba(255,40,30,'+FX.flash*.5+')';ctx.fillRect(0,0,W,Hh);FX.flash=Math.max(0,FX.flash-dt*1.5)}
+ if(dirty.mini){drawMini();dirty.mini=false}
+ tickAuto(dt);
+ requestAnimationFrame(render)}
+const tintCache={};
+function tint(c,r){const k=c+r;if(tintCache[k])return tintCache[k];const m=parseInt(c.slice(1),16),R=m>>16,Gc=(m>>8)&255,B=m&255,t=[[0,0,0],[6,-2,-6],[-4,4,6],[4,2,10]][r]||[0,0,0];
+ return tintCache[k]='rgb('+clamp(R+t[0],0,255)+','+clamp(Gc+t[1],0,255)+','+clamp(B+t[2],0,255)+')'}
+function portal(cx,cy,S,col){ctx.save();ctx.translate(cx,cy);for(let i=0;i<3;i++){ctx.strokeStyle=col;ctx.globalAlpha=.8-.2*i;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,S*(.42-.1*i),S*K*(.42-.1*i),gt*(1+i*.6),0,5.2);ctx.stroke()}ctx.restore()}
+function drawEnt(o,X,Y,S,sk,th){
+ const T_=gt;
+ if(o.k==='item'){const i=o.o,sx=X(i.x)+S/2,by=Y(i.y)+sk*.8;if(!G.V[idx(i.x,i.y)])return;
+  const bob=Math.sin(T_*3+i.x)*S*.03;
+  if(i.k==='chest'){ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(sx,by,S*.3,S*.08,0,0,6.283);ctx.fill();ctx.fillStyle=i.rich?'#d2a032':'#8a5a2a';ctx.fillRect(sx-S*.27,by-S*.3,S*.54,S*.3);ctx.fillStyle=i.rich?'#f3d070':'#b07a3a';ctx.fillRect(sx-S*.27,by-S*.42,S*.54,S*.16);ctx.fillStyle='#ffe9a0';ctx.fillRect(sx-S*.05,by-S*.3,S*.1,S*.1)}
+  else if(i.k==='gold'){ctx.fillStyle='#ffd45a';ctx.beginPath();ctx.ellipse(sx,by-S*.1+bob,S*.14,S*.14,0,0,6.283);ctx.fill();ctx.fillStyle='#b8860b';ctx.font='bold '+S*.2+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('G',sx,by-S*.1+bob)}
+  else if(i.k==='potion'){ctx.fillStyle='#e0546a';ctx.beginPath();ctx.arc(sx,by-S*.12+bob,S*.13,0,6.283);ctx.fill();ctx.fillStyle='#ddd';ctx.fillRect(sx-S*.04,by-S*.34+bob,S*.08,S*.1)}
+  else if(i.k==='bomb'){ctx.fillStyle='#222';ctx.beginPath();ctx.arc(sx,by-S*.13+bob,S*.14,0,6.283);ctx.fill();ctx.strokeStyle='#ffb040';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,by-S*.27+bob);ctx.lineTo(sx+S*.08,by-S*.36+bob);ctx.stroke()}
+  else if(i.k==='equip'){drawPiece(ctx,sx,by+bob,S*.17,S*.34,{f1:'#f0d49a',f2:'#c99a5a',kanji:i.it.kind,kcol:'#1b1208',edge:LVCOL[i.it.lv]})}
+  return}
+ if(o.k==='npc'){const n=o.o,sx=X(n.x)+S/2,by=Y(n.y)+sk*.9;drawPiece(ctx,sx,by,S*.26,S*.58,{f1:'#f0d49a',f2:n.col,kanji:n.ch,kcol:'#1b1208',gloss:1,edge:'#3a2412',wood:true});
+  ctx.fillStyle='#ffe27a';ctx.font='bold '+S*.24+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('💬',sx,by-S*.62+Math.sin(T_*4)*3);
+  ctx.font='bold '+Math.max(10,S*.2)+'px sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(n.n,sx,by+S*.3);ctx.fillText(n.n,sx,by+S*.3);return}
+ if(o.k==='en'){const e=o.o;e.dx+=(e.x-e.dx)*.35;e.dy+=(e.y-e.dy)*.35;if(!G.V[idx(e.x,e.y)])return;const b=EN[e.type],sx=X(e.dx)+S/2,by=Y(e.dy)+sk*.9;
+  const big=b.boss?1.5:1,bob=e.asleep?0:Math.sin(T_*5+e.id)*S*.02;
+  if(e.flash>0){e.flash=Math.max(0,e.flash-.08)}
+  drawPiece(ctx,sx,by+bob,S*.24*big,S*.56*big,{f1:e.flash>0?'#fff':b.col,f2:e.flash>0?'#fbb':shade(b.col,-.45),kanji:b.ch,kcol:b.boss?'#ffe27a':'#ffd7d0',gloss:b.boss?2:1,metal:b.boss?'#f2c94c':null,edge:'#150c0c',rot:true,alpha:e.type==='ghost'?.6:1});
+  if(e.asleep){ctx.fillStyle='#bfe3ff';ctx.font='bold '+S*.2+'px sans-serif';ctx.textAlign='center';ctx.fillText('z',sx+S*.2,by-S*.6*big)}
+  if(e.hp<e.mhp||b.boss){const bw=S*.6*big;ctx.fillStyle='#000a';ctx.fillRect(sx-bw/2,by-S*.66*big,bw,5);ctx.fillStyle='#e0483d';ctx.fillRect(sx-bw/2,by-S*.66*big,bw*Math.max(0,e.hp)/e.mhp,5)}
+  if(b.boss){ctx.fillStyle='#ffe27a';ctx.font='bold '+S*.2+'px sans-serif';ctx.textAlign='center';ctx.fillText(b.n,sx,by-S*.72*big)}return}
+ if(o.k==='other'){const q=o.o;q.dx+=(q.x-q.dx)*.3;q.dy+=(q.y-q.dy)*.3;const sx=X(q.dx)+S/2,by=Y(q.dy)+sk*.9,ls=lookStyle(q.look||defaultP().look);
+  drawAura(ctx,sx,by-S*.28,S*.7,q.look||P.look,T_);drawPiece(ctx,sx,by,S*.25,S*.58,{...ls,alpha:.9});
+  ctx.fillStyle=G.lobby?'#cfe8ff':'#ffb0a0';ctx.font='bold '+Math.max(10,S*.2)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(q.name||'?',sx,by-S*.64);ctx.fillText(q.name||'?',sx,by-S*.64);return}
+ if(o.k==='me'){const sx=X(P.dx)+S/2,by=Y(P.dy)+sk*.9,hop=Math.abs(Math.sin(Math.min(1,Math.hypot(P.x-P.dx,P.y-P.dy))*Math.PI))*S*.12;
+  drawAura(ctx,sx,by-S*.28,S*.85,P.look,T_);
+  if(P.flash>0)P.flash=Math.max(0,P.flash-.06);
+  const ls=lookStyle(P.look);if(P.flash>0){ls.f1='#fff';ls.f2='#fbb'}
+  drawPiece(ctx,sx,by-hop,S*.26,S*.62,ls);
+  ctx.fillStyle='#ffe27a';ctx.font='bold '+Math.max(10,S*.2)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(P.name,sx,by-S*.7-hop);ctx.fillText(P.name,sx,by-S*.7-hop)}}
+function shade(c,a){const m=parseInt(c.slice(1),16),f=v=>clamp(Math.round(v*(1+a)),0,255);return'rgb('+f(m>>16)+','+f((m>>8)&255)+','+f(m&255)+')'}
+function drawMini(){const c=mctx,mw=mini.width,mh=mini.height;c.fillStyle='#070b11';c.fillRect(0,0,mw,mh);if(!G)return;
+ const s=Math.min(mw/G.w,mh/G.h),ox=(mw-G.w*s)/2,oy=(mh-G.h*s)/2;
+ for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const k=y*G.w+x;if(!G.E[k])continue;const t=G.T[k];
+  c.fillStyle=t===0||t===2?'#2a3340':t===3?'#ff9a3a':t===4?'#c8d6ff':t===5||t===7?'#8fe0ff':t===6?'#46a8ff':G.V[k]?'#8a93a2':'#566070';c.fillRect(ox+x*s,oy+y*s,Math.ceil(s),Math.ceil(s))}
+ for(const e of G.ents)if(G.V[idx(e.x,e.y)]){c.fillStyle='#ff5a4d';c.fillRect(ox+e.x*s-1,oy+e.y*s-1,s+1,s+1)}
+ for(const id in net.others){const o=net.others[id];if(o.floor===G.floor){c.fillStyle='#7cf';c.fillRect(ox+Math.round(o.x)*s-1,oy+Math.round(o.y)*s-1,s+2,s+2)}}
+ c.fillStyle='#ffe27a';c.fillRect(ox+P.x*s-1.5,oy+P.y*s-1.5,s+3,s+3)}
+setInterval(()=>{dirty.mini=true},500);
+</script>
+<script>
+/* ================= UI ================= */
+let dialogOpen=false,modalOpen=false,SCR=null,SCRname='';const ACT={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let AC=null;
+function sfx(n){if(!OPT.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const T={move:[[220,.03,'triangle',.05]],hit:[[160,.08,'square',.08]],hurt:[[90,.18,'sawtooth',.12]],coin:[[880,.05,'sine',.07],[1320,.08,'sine',.07]],get:[[660,.06,'sine',.08],[880,.08,'sine',.08]],chest:[[523,.08,'triangle',.1],[659,.08,'triangle',.1],[784,.12,'triangle',.1]],
+  boom:[[60,.35,'sawtooth',.18]],heal:[[523,.1,'sine',.08],[784,.15,'sine',.08]],lvl:[[523,.1,'triangle',.1],[659,.1,'triangle',.1],[784,.1,'triangle',.1],[1047,.2,'triangle',.1]],find:[[988,.08,'sine',.08],[1319,.14,'sine',.08]],wait:[[140,.04,'sine',.03]]}[n]||[];
+ let t=AC.currentTime;for(const [f,d,ty,v] of T){const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d*.9}}catch(e){}}
+
+function refreshHud(){if(!P||!G)return;const s=st();
+ $('stat').innerHTML=`<b>${esc(P.name)}</b>　Lv${P.lv}　<span class="muted">${G.floor?('地下'+G.floor+'階'):'広場'}</span><div id="hpbar"><i style="width:${clamp(P.hp/s.maxhp*100,0,100)}%"></i></div>HP ${Math.max(0,P.hp)}/${s.maxhp}<div id="xpbar"><i style="width:${P.xp/(10+P.lv*12)*100}%"></i></div>攻${s.atk} 防${s.def} 速${s.spd}　<b>${P.gold}</b>G`;
+ $('bpot').textContent='薬×'+P.potions;$('bbomb').textContent='爆弾×'+P.bombs;
+ $('equip').innerHTML=P.equip.map((it,i)=>i>=P.slots?'':(it?`<span class="orb" style="border-color:${LVCOL[it.lv]}">${it.kind}</span>`:'<span class="orb empty">空</span>')).join('');
+ const t=tileAt(P.x,P.y),b=$('bact');b.textContent=t===TL.DOWN?'降りる':t===TL.UP?(G.floor<=1?'広場へ':'昇る'):t===TL.PORTAL?'転送':t===TL.GATE?'将棋へ':t===TL.SHRINE?'泉':'調べる';
+ b.className=t>=3?'gold':''}
+
+/* ---------- モーダル ---------- */
+function modal(html,name){$('mbody').innerHTML=html;$('modal').classList.add('on');modalOpen=true;SCRname=name||'';path=null}
+function closeModal(){$('modal').classList.remove('on');modalOpen=false;SCR=null;SCRname='';refreshHud()}
+function screen(fn,name){SCR=fn;modal(fn(),name);afterScreen()}
+function rerender(){if(SCR){const sc=$('mbody').scrollTop;$('mbody').innerHTML=SCR();$('mbody').scrollTop=sc;afterScreen()}}
+function afterScreen(){const c=$('lookprev');if(c)drawLookPreview(c);refreshHud()}
+$('mbody').addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;if(ACT[a]){const r=ACT[a](el.dataset.v,el);if(r!==false&&SCR&&modalOpen)rerender()}});
+ACT.close=()=>{closeModal();return false};
+ACT.closeDeath=()=>{closeModal();net.dead=false;enterFloor(0);return false};
+const tabs=(cur,list,act)=>`<div class="tabs">${list.map(([k,l])=>`<button class="${k===cur?'on':''}" data-a="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
+const itemCard=(it,btns)=>`<div class="card" style="border-color:${LVCOL[it.lv]}"><div class="row"><span class="orb" style="border-color:${LVCOL[it.lv]}">${it.kind}</span><b>${itemName(it)}</b></div><small>${itemDesc(it)}</small><div class="row" style="margin-top:5px">${btns||''}</div></div>`;
+const findItem=id=>{id=+id;let i=P.bag.findIndex(x=>x.id===id);if(i>=0)return{it:P.bag[i],where:'bag',i};i=P.equip.findIndex(x=>x&&x.id===id);return i>=0?{it:P.equip[i],where:'eq',i}:null};
+
+/* ---------- メニュー ---------- */
+let menuTab='status';
+function menuScreen(){const s=st();let h=`<h2>メニュー</h2>`+tabs(menuTab,[['status','状態'],['equip','装備'],['items','道具'],['online','通信・取引'],['set','設定'],['help','ヘルプ']],'mtab');
+ if(menuTab==='status'){h+=`<div class="grid"><div class="card"><b>${esc(P.name)}</b><small>Lv${P.lv}　経験値 ${P.xp}/${10+P.lv*12}</small><small>HP ${P.hp}/${s.maxhp}</small></div>
+ <div class="card"><b>攻${s.atk} 防${s.def} 速${s.spd}</b><small>基礎: 攻${P.atk} 防${P.def} 速${P.spd}（装備で加算）</small></div>
+ <div class="card"><b>移動能力</b><small>王の一歩(8方向)${s.orth?'・縦横スライド'+s.orth:''}${s.diag?'・斜めスライド'+s.diag:''}${s.knight?'・桂跳び':''}</small></div>
+ <div class="card"><b>記録</b><small>最深 地下${P.deepest}階／撃破 ${P.cnt.kills}／宝箱 ${P.cnt.chests}／隠し発見 ${P.cnt.secrets}／番人 ${P.cnt.boss}</small></div></div>
+ <p class="muted">プレイヤーは常に「王将」です。装備は動きや能力を足すだけで、王の形は変わりません。見た目は広場の装飾師で変えられます。</p>`}
+ else if(menuTab==='equip'){h+=`<h3>装備スロット (${P.equip.filter((x,i)=>x&&i<P.slots).length}/${P.slots})</h3><div class="grid">`;
+  for(let i=0;i<P.slots;i++){const it=P.equip[i];h+=it?itemCard(it,`<button data-a="unequip" data-v="${i}">外す</button>`):`<div class="card"><small>空きスロット</small></div>`}
+  h+=`</div><h3>持ち物（${P.bag.length}）</h3><div class="grid">`+(P.bag.map(it=>itemCard(it,`<button class="gold" data-a="equip" data-v="${it.id}">装備</button><button data-a="drop" data-v="${it.id}">捨てる</button>`)).join('')||'<small class="muted">なし</small>')+'</div>'}
+ else if(menuTab==='items'){h+=`<div class="grid"><div class="card"><b>薬 ×${P.potions}</b><small>体力を40%回復</small><button data-a="pot" style="margin-top:5px">使う</button></div><div class="card"><b>爆弾 ×${P.bombs}</b><small>周囲を攻撃し、隠し通路を暴く（ダンジョン内）</small></div></div>`}
+ else if(menuTab==='online'){h+=onlineHtml()}
+ else if(menuTab==='set'){h+=`<div class="row"><button data-a="optThreat">危険マス表示: ${OPT.threat?'ON':'OFF'}</button><button data-a="optSound">効果音: ${OPT.sound?'ON':'OFF'}</button></div>
+  <h3>ズーム</h3><div class="row"><button data-a="zoom" data-v="-1">縮小</button><button data-a="zoom" data-v="1">拡大</button><span class="muted">ピンチ操作でも可</span></div>
+  <h3>データ</h3><div class="row"><button data-a="reset">セーブを初期化</button></div><p class="muted">セーブはこの端末のブラウザ内（localStorage）のみ。端末間の引き継ぎはありません。</p>`}
+ else{h+=helpHtml()}
+ return h+`<div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-a="close">閉じる</button></div>`}
+function helpHtml(){return `<h3>操作（タッチ）</h3><p class="muted">・光っているマスをタップ＝そこへ移動。黄=一歩、青=スライド、紫=桂跳び、赤枠=攻撃。<br>・離れたマスをタップ＝自動歩行（敵が見えている間は止まります）。<br>・十字キー＝8方向へ一歩。中央は待機（周囲を調べる）。<br>・「調べる」ボタン＝階段・転送・泉の使用、壁の探索。<br>・NPCの隣のマスで十字キー/タップ＝会話。ピンチで拡大縮小。キーボード: 矢印/WASD/QEZC、Space=待機。</p>
+ <h3>実装状況（正直な一覧）</h3><p class="muted">
+ ✅ 実装・動作確認済み(ローカル): 王将固定のプレイヤー／装備で駒の動きが増える／多階層の迷宮と隠し通路・隠し部屋／壁で視界が遮られる霧／2.5D描画／敵(歩・香・桂・銀・金・角・飛・弓・爆・霊・后・番人3種)／成長・装備強化・成り／NPC5人と会話・依頼／装飾／セーブ。<br>
+ 🔶 実装済みだが<b>実機・複数端末では未検証</b>: PeerJSによる同時接続(位置・チャット・個人チャット・贈り物・ダンジョン内PvP)。<br>
+ ❌ 未実装: 敵・宝・NPCのサーバー権威同期／パーティーチャット／チャットの地域別(階層別のみ)／サーバー保存／不正対策／再接続の完全保証。
+ </p>`}
+ACT.mtab=v=>{menuTab=v};
+ACT.unequip=v=>{const it=P.equip[+v];if(it){P.equip[+v]=null;P.bag.push(it)}saveGame()};
+ACT.equip=v=>{const f=findItem(v);if(!f||f.where!=='bag')return;let i=P.equip.findIndex((x,j)=>j<P.slots&&!x);if(i<0){msg('空きスロットがありません');return}P.equip[i]=f.it;P.bag.splice(f.i,1);P.hp=Math.min(P.hp,st().maxhp);saveGame();moveCache=null};
+ACT.drop=v=>{const f=findItem(v);if(f&&f.where==='bag'){P.bag.splice(f.i,1);saveGame()}};
+ACT.pot=()=>{closeModal();usePotion();return false};
+ACT.optThreat=()=>{OPT.threat=!OPT.threat};ACT.optSound=()=>{OPT.sound=!OPT.sound};
+ACT.zoom=v=>{view.zoom=clamp(view.zoom*(+v>0?1.2:1/1.2),.55,2)};
+ACT.reset=()=>{if(confirm('セーブを消して最初からやり直しますか？')){try{localStorage.removeItem(SAVEKEY)}catch(e){}location.reload()}return false};
+ACT.menuClose=()=>{closeModal();return false};
+function openMenu(tab){if(dialogOpen)return;if(tab)menuTab=tab;screen(menuScreen,'menu')}
+$('bmenu').onclick=()=>openMenu();
+
+/* ---------- ビジュアルノベル ---------- */
+let vnHist=[],vnTyping=null;
+function drawPortrait(who,mood){const c=$('portrait'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ const w=78,h=210,cx=105,by=268;drawPiece(g,cx,by,w,h,{f1:'#f6dda4',f2:who.col,kanji:who.ch,kcol:'#1b1208',gloss:2,edge:'#3a2412',wood:true,metal:who.metal||null,crown:who.crown||0});
+ g.fillStyle='#2a1a0e';const ey=by-h*.78;
+ if(mood==='smile'){g.lineWidth=5;g.strokeStyle='#2a1a0e';for(const s of[-1,1]){g.beginPath();g.arc(cx+s*26,ey,9,Math.PI*1.1,Math.PI*1.9);g.stroke()}}
+ else if(mood==='think'){for(const s of[-1,1]){g.beginPath();g.arc(cx+s*26,ey,7,0,6.283);g.fill()}g.fillRect(cx-40,ey-22,26,4)}
+ else for(const s of[-1,1]){g.beginPath();g.arc(cx+s*26,ey,7,0,6.283);g.fill()}
+ g.fillStyle='rgba(255,120,120,.35)';for(const s of[-1,1]){g.beginPath();g.ellipse(cx+s*40,ey+16,10,6,0,0,6.283);g.fill()}
+ g.strokeStyle='#2a1a0e';g.lineWidth=4;g.beginPath();if(mood==='smile')g.arc(cx,ey+18,14,.15*Math.PI,.85*Math.PI);else g.arc(cx,ey+30,10,1.2*Math.PI,1.8*Math.PI);g.stroke()}
+function vn(who,text,choices,mood){return new Promise(res=>{dialogOpen=true;path=null;$('dlg').classList.add('on');
+ $('vnname').textContent=who.n;drawPortrait(who,mood||'n');const tx=$('vntext'),ch=$('vnch');tx.textContent='';ch.innerHTML='';
+ vnHist.push(who.n+'：'+text);if(vnHist.length>200)vnHist.shift();
+ let i=0;const full=text;clearInterval(vnTyping);vnTyping=setInterval(()=>{i+=2;tx.textContent=full.slice(0,i);if(i>=full.length){clearInterval(vnTyping);vnTyping=null;showCh()}},22);
+ const showCh=()=>{if(choices){ch.innerHTML='';choices.forEach((c,k)=>{const b=document.createElement('button');b.textContent=c;b.onclick=ev=>{ev.stopPropagation();vnHist.push('▶ '+c);finish(k)};ch.appendChild(b)})}};
+ const finish=v=>{clearInterval(vnTyping);vnTyping=null;$('vnbox').onclick=null;res(v)};
+ $('vnbox').onclick=ev=>{if(ev.target.id==='vnlog'||ev.target.closest('#vnch button'))return;if(vnTyping){clearInterval(vnTyping);vnTyping=null;tx.textContent=full;showCh()}else if(!choices)finish(0)}})}
+function endTalk(){dialogOpen=false;$('dlg').classList.remove('on');refreshHud()}
+$('vnlog').onclick=ev=>{ev.stopPropagation();const old=$('mbody').innerHTML;const was=modalOpen;modal(`<h2>会話履歴</h2><div style="max-height:60dvh;overflow:auto;white-space:pre-wrap;font-size:13px">${vnHist.slice(-60).map(esc).join('\n\n')}</div><div class="row" style="margin-top:10px"><button class="gold" data-a="logClose">閉じる</button></div>`,'log')};
+ACT.logClose=()=>{$('modal').classList.remove('on');modalOpen=false;return false};
+
+/* ---------- NPC ---------- */
+const NPCH={guide:{n:'案内人・歩之進',ch:'歩',col:'#8fa6c8'},deco:{n:'装飾師・銀次郎',ch:'銀',col:'#cfd6e0',metal:'#dfe6ee'},quest:{n:'依頼人・金子',ch:'金',col:'#d6b04a',crown:1},shop:{n:'商人・飛助',ch:'飛',col:'#c0604d'},smith:{n:'鍛冶師・角蔵',ch:'角',col:'#8a68b8'},sys:{n:'？？？',ch:'王',col:'#d8c28a'}};
+async function talkTo(n){if(dialogOpen||modalOpen)return;const w=NPCH[n.id];path=null;
+ if(n.id==='guide')await guideTalk(w);
+ else if(n.id==='deco'){await vn(w,P.flags.decoMet?'おや、いらっしゃい。今日はどう飾りましょう？':'私は装飾師の銀次郎。あなたの「王」を飾るのが仕事です。形は変えられませんが、色も艶も、オーラまで思いのままですよ。',null,'smile');P.flags.decoMet=1;endTalk();screen(decoScreen,'deco')}
+ else if(n.id==='quest'){const c=await vn(w,'依頼が溜まっておる。腕に覚えがあるなら、受けていかんか。',['依頼を見る','やめる']);endTalk();if(c===0)screen(questScreen,'quest')}
+ else if(n.id==='shop'){await vn(w,'いらっしゃい！ 薬も爆弾も駒も、お代さえあれば何でも。不要な駒の買い取りもやってるぜ。',null,'smile');endTalk();shopStock();screen(shopScreen,'shop')}
+ else if(n.id==='smith'){await vn(w,'駒を鍛えたいのか。強化、成り、そして修行……金は取るが、腕は確かだ。',null,'think');endTalk();screen(smithScreen,'smith')}
+ endTalk()}
+async function guideTalk(w){
+ if(!P.flags.met){
+  await vn(w,'……目が覚めましたか。ここは「駒の広場」。迷宮に挑む者たちの拠点です。',null,'smile');
+  await vn(w,'あなたは王将。たとえどんな装備をしても、王の姿は変わりません。変わるのは、動きと力だけです。');
+  await vn(w,'装備した駒は、あなたに「その駒の動き」を与えます。飛車ならまっすぐ滑り、角なら斜めに、桂馬なら壁も跳び越える。まずは一枚、持っていきなさい。');
+  const c=await vn(w,'どの駒を授けましょうか？',['桂馬（壁越しに跳ぶ）','飛車（縦横にスライド）','角行（斜めにスライド）']);
+  const kind=['桂','飛','角'][c];giveItem({kind,lv:1},true);ACT.equip(P.bag[P.bag.length-1].id);P.flags.met=1;saveGame();
+  await vn(w,`${KIND[kind].n}を装備しました。広場北の「転送陣」から地下へ行けます。足元の「調べる」ボタンで階段や転送陣を使います。`,null,'smile');refreshHud()}
+ while(true){const c=await vn(w,'何か知りたいことは？',['遊び方','迷宮の秘密について','広場の仲間たち','この世界は何？（実装状況）','なんでもない']);
+  if(c===0)await vn(w,'光るマスをタップで移動。赤枠は攻撃できる敵。敵の「赤く染まったマス」は次に攻撃される範囲ですよ。待機ボタンは壁や罠を探します。',null,'think');
+  else if(c===1)await vn(w,'壁にしか見えない場所に、隠し通路があります。壁の近くで待機を繰り返す、爆弾を使う……すると見つかるかも。隠し部屋の宝箱は、特に豪華です。',null,'think');
+  else if(c===2)await vn(w,'装飾師は王の見た目を、依頼人は仕事を、商人は売り買いを、鍛冶師は駒の強化と成り、そして修行をしてくれます。',null);
+  else if(c===3)await vn(w,'同じ世界に入れる人は、画面に姿が見えます。チャットと贈り物、迷宮内の対人戦もある…はず。ただ、これは実機での確認がまだなのです。メニューの「ヘルプ」に正直な一覧があります。',null,'think');
+  else break}}
+
+/* ---------- 装飾 ---------- */
+function decoScreen(){const l=P.look,chips=(k,arr)=>arr.map((v,i)=>`<button class="${l[k]===i?'on':''}" data-a="look" data-v="${k}:${i}" style="${l[k]===i?'background:#7b5d27':''}">${Array.isArray(v)?v[0]:v}</button>`).join(' ');
+ return `<h2>装飾師・銀次郎</h2><div class="row"><canvas id="lookprev" width="150" height="190" style="background:#0d1520;border-radius:10px"></canvas><div class="sp"><p class="muted">王将の「形」は変わりません。色・艶・金具・冠・オーラ・軌跡を飾れます（無料）。</p>
+ <div class="row"><input type="text" id="nm" maxlength="12" value="${esc(P.name)}" class="sp"><button data-a="rename">名前変更</button></div></div></div>
+ <h3>木目</h3>${chips('wood',WOODS)}<h3>艶（漆）</h3>${chips('gloss',['なし','漆','鏡面'])}<h3>金具</h3>${chips('metal',METALS)}<h3>冠</h3>${chips('crown',CROWNS)}<h3>オーラ</h3>${chips('aura',AURAS)}<h3>軌跡</h3>${chips('trail',TRAILS)}<h3>文字色</h3>${chips('kanji',KCOLS)}
+ <div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-a="close">閉じる</button></div>`}
+function drawLookPreview(c){const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);drawAura(g,75,110,80,P.look,gt);drawPiece(g,75,170,50,140,lookStyle(P.look))}
+ACT.look=v=>{const [k,i]=v.split(':');P.look[k]=+i;saveGame();netSendPos(true)};
+ACT.rename=()=>{const v=($('nm').value||'').trim().slice(0,12);if(v){P.name=v;saveGame();netSendPos(true);refreshHud()}};
+
+/* ---------- 商人 ---------- */
+let stock=null;
+function shopStock(){if(stock)return;const r=mulberry(hashStr('shop'+new Date().toDateString()+P.deepest));stock=[];
+ for(let i=0;i<4;i++){const kind=BASEK[Math.floor(r()*BASEK.length)],lv=clamp(1+Math.floor(r()*r()*(P.deepest/2+2)),1,5);stock.push({kind,lv,sold:false})}}
+const buyPrice=it=>Math.round(KIND[it.kind].price*(1+(it.lv-1)*1.1)*1.15);
+const sellPrice=it=>Math.round((KIND[it.kind].price||160)*(1+(it.lv-1)*1.1)*.5);
+function shopScreen(){let h=`<h2>商人・飛助　<span class="muted">所持 ${P.gold}G</span></h2><div class="grid">
+ <div class="card"><b>薬 30G</b><small>40%回復（所持${P.potions}）</small><button data-a="buy" data-v="pot" ${P.gold<30?'disabled':''}>買う</button></div>
+ <div class="card"><b>爆弾 45G</b><small>所持${P.bombs}</small><button data-a="buy" data-v="bomb" ${P.gold<45?'disabled':''}>買う</button></div></div><h3>本日の駒</h3><div class="grid">`;
+ stock.forEach((s,i)=>{h+=s.sold?'<div class="card"><small>売り切れ</small></div>':itemCard(s,`<button data-a="buyItem" data-v="${i}" ${P.gold<buyPrice(s)?'disabled':''}>${buyPrice(s)}G</button>`)});
+ h+='</div><h3>買い取り</h3><div class="grid">'+(P.bag.map(it=>itemCard(it,`<button data-a="sell" data-v="${it.id}">${sellPrice(it)}G で売る</button>`)).join('')||'<small class="muted">売れる駒がありません（装備中は売れません）</small>')+'</div>';
+ return h+`<div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-a="close">閉じる</button></div>`}
+ACT.buy=v=>{if(v==='pot'&&P.gold>=30){P.gold-=30;P.potions++}else if(v==='bomb'&&P.gold>=45){P.gold-=45;P.bombs++}saveGame();sfx('coin')};
+ACT.buyItem=v=>{const s=stock[+v];if(!s||s.sold||P.gold<buyPrice(s))return;P.gold-=buyPrice(s);s.sold=true;giveItem({kind:s.kind,lv:s.lv},true);saveGame()};
+ACT.sell=v=>{const f=findItem(v);if(f&&f.where==='bag'){P.gold+=sellPrice(f.it);P.bag.splice(f.i,1);saveGame();sfx('coin')}};
+
+/* ---------- 鍛冶師 ---------- */
+const upCost=it=>60*it.lv*it.lv,promoCost=250;
+const trainCost={hp:()=>Math.round(40+P.maxhp*2.5),atk:()=>120*(P.atk-2),def:()=>120*(P.def+1),spd:()=>140*(P.spd+1)};
+function smithScreen(){const all=[...P.equip.filter(Boolean),...P.bag];
+ let h=`<h2>鍛冶師・角蔵　<span class="muted">所持 ${P.gold}G</span></h2><h3>駒の強化・成り</h3><div class="grid">`;
+ h+=all.map(it=>{let b='';if(it.lv<5)b+=`<button data-a="upg" data-v="${it.id}" ${P.gold<upCost(it)?'disabled':''}>強化 ${upCost(it)}G</button>`;
+  if(PROMO[it.kind])b+=`<button data-a="promo" data-v="${it.id}" ${P.gold<promoCost?'disabled':''}>成り ${promoCost}G→${PROMO[it.kind]}</button>`;return itemCard(it,b)}).join('')||'<small class="muted">駒がありません</small>';
+ h+=`</div><h3>修行（恒久強化）</h3><div class="grid">`+[['hp','体力+8'],['atk','攻撃+1'],['def','防御+1'],['spd','速度+1']].map(([k,l])=>{const cap=k!=='hp'&&P[k]>=12,c=trainCost[k]();return`<div class="card"><b>${l}</b><small>現在 ${k==='hp'?P.maxhp:P[k]}</small><button data-a="train" data-v="${k}" ${cap||P.gold<c?'disabled':''}>${cap?'上限':c+'G'}</button></div>`}).join('')+'</div>';
+ const sc=P.slots===4?300:P.slots===5?700:0;h+=`<h3>スロット拡張</h3><div class="card"><b>装備スロット ${P.slots}/6</b><button data-a="slot" ${!sc||P.gold<sc?'disabled':''}>${sc?sc+'G で拡張':'最大'}</button></div>`;
+ return h+`<div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-a="close">閉じる</button></div>`}
+ACT.upg=v=>{const f=findItem(v);if(!f||f.it.lv>=5||P.gold<upCost(f.it))return;P.gold-=upCost(f.it);f.it.lv++;saveGame();sfx('lvl');moveCache=null};
+ACT.promo=v=>{const f=findItem(v);if(!f||!PROMO[f.it.kind]||P.gold<promoCost)return;P.gold-=promoCost;f.it.kind=PROMO[f.it.kind];saveGame();sfx('lvl');moveCache=null};
+ACT.train=v=>{const c=trainCost[v]();if(P.gold<c)return;if(v!=='hp'&&P[v]>=12)return;P.gold-=c;if(v==='hp'){P.maxhp+=8;P.hp+=8}else P[v]++;saveGame();sfx('lvl')};
+ACT.slot=()=>{const sc=P.slots===4?300:P.slots===5?700:0;if(sc&&P.gold>=sc){P.gold-=sc;P.slots++;saveGame()}};
+
+/* ---------- 依頼 ---------- */
+const QUESTS=[
+ {id:'q_pawn',t:'歩兵を10体倒す',v:c=>c.byType.pawn||0,tg:10,rw:{g:90}},
+ {id:'q_any',t:'敵を30体倒す',v:c=>c.kills,tg:30,rw:{g:220,pot:2}},
+ {id:'q_chest',t:'宝箱を4つ開ける',v:c=>c.chests,tg:4,rw:{g:120,bomb:2}},
+ {id:'q_secret',t:'隠し通路を2か所見つける',v:c=>c.secrets,tg:2,rw:{g:160,item:{kind:'桂',lv:2}}},
+ {id:'q_d3',t:'地下3階に到達する',abs:1,v:()=>P.deepest,tg:3,rw:{g:150,item:{kind:'銀',lv:2}}},
+ {id:'q_d6',t:'地下6階に到達する',abs:1,v:()=>P.deepest,tg:6,rw:{g:400,item:{kind:'飛',lv:3}}},
+ {id:'q_boss',t:'番人を1体倒す',v:c=>c.boss,tg:1,rw:{g:300,item:{kind:'金',lv:3}}},
+ {id:'q_gold',t:'迷宮で500G稼ぐ',v:c=>c.gold,tg:500,rw:{g:200,pot:3}}];
+const qdef=id=>QUESTS.find(q=>q.id===id);
+const rwText=r=>[r.g?r.g+'G':'',r.pot?'薬×'+r.pot:'',r.bomb?'爆弾×'+r.bomb:'',r.item?KIND[r.item.kind].n+'Lv'+r.item.lv:''].filter(Boolean).join('・');
+const qprog=a=>{const d=qdef(a.id);return Math.min(d.tg,d.abs?d.v():d.v(P.cnt)-a.base)};
+function questScreen(){let h='<h2>依頼人・金子</h2><h3>受注中</h3><div class="grid">';
+ h+=P.quests.map(a=>{const d=qdef(a.id),p=qprog(a),ok=p>=d.tg;return`<div class="card"><b>${d.t}</b><small>${p}/${d.tg}　報酬: ${rwText(d.rw)}</small><button data-a="claim" data-v="${a.id}" ${ok?'class="gold"':'disabled'}>${ok?'報酬を受け取る':'進行中'}</button></div>`}).join('')||'<small class="muted">なし</small>';
+ h+='</div><h3>依頼一覧</h3><div class="grid">'+QUESTS.filter(q=>!P.quests.some(a=>a.id===q.id)).map(q=>`<div class="card"><b>${q.t}</b><small>報酬: ${rwText(q.rw)}</small><button data-a="accept" data-v="${q.id}" ${P.quests.length>=4?'disabled':''}>受ける</button></div>`).join('')+'</div>';
+ return h+`<div class="row" style="margin-top:12px"><span class="muted sp">受注は4件まで</span><button class="gold" data-a="close">閉じる</button></div>`}
+ACT.accept=v=>{const d=qdef(v);if(!d||P.quests.length>=4)return;P.quests.push({id:v,base:d.abs?0:d.v(P.cnt)});saveGame()};
+ACT.claim=v=>{const a=P.quests.find(x=>x.id===v),d=qdef(v);if(!a||qprog(a)<d.tg)return;P.quests=P.quests.filter(x=>x!==a);const r=d.rw;if(r.g)P.gold+=r.g;if(r.pot)P.potions+=r.pot;if(r.bomb)P.bombs+=r.bomb;if(r.item)giveItem({...r.item},true);saveGame();toast('依頼達成!');sfx('lvl')};
+
+/* ---------- 転送・門 ---------- */
+function portalMenu(){const mx=Math.max(1,P.deepest);let h='<h2>転送陣</h2><p class="muted">到達済みの階へ飛べます。階層の地形は全員共通ですが、敵と宝はあなたの端末ごとです。</p><div class="grid">';
+ for(let f=1;f<=mx;f++)h+=`<button data-a="warp" data-v="${f}">地下${f}階${bossFor(f)?' ⚔':''}</button>`;
+ modal(h+`</div><div class="row" style="margin-top:12px"><span class="sp"></span><button data-a="close">やめる</button></div>`,'portal')}
+ACT.warp=v=>{closeModal();enterFloor(+v,'down');return false};
+function gateMenu(){modal(`<h2>将棋の門</h2><p>既存の『なんでも将棋』へ移動します。ダンジョンの進行はこの端末に保存されます。</p><div class="row"><button class="gold" data-a="gate">将棋へ行く</button><button data-a="close">やめる</button></div>`,'gate')}
+ACT.gate=()=>{saveGame();location.href='./index.html';return false};
+
+/* ---------- チャット ---------- */
+let chTab='all',chatLog=[],chatOpen=false;
+function chatPush(m){chatLog.push(m);if(chatLog.length>150)chatLog.shift();if(chatOpen)chatRender();else if(!m.sys&&!m.me)$('chatbtn').classList.add('has')}
+function chatSys(t){chatPush({sys:1,text:t})}
+function chatRender(){const L=$('chlog');L.innerHTML='';for(const m of chatLog){if(!m.sys&&m.ch!==chTab)continue;const p=document.createElement('p');if(m.sys){p.className='sys';p.textContent='· '+m.text}else{p.className=m.me?'me':'';const b=document.createElement('b');b.textContent=(m.pm&&m.me?'→'+m.to:m.from)+'：';p.appendChild(b);p.appendChild(document.createTextNode(m.text))}L.appendChild(p)}L.scrollTop=L.scrollHeight;
+ $('chtabs').innerHTML=[['all','全体'],['floor','階層'],['pm','個人']].map(([k,l])=>`<button class="${k===chTab?'on':''}" data-t="${k}">${l}</button>`).join('')+`<span class="muted"> ${esc(net.status)}</span>`}
+$('chtabs').addEventListener('click',e=>{const t=e.target.dataset&&e.target.dataset.t;if(t){chTab=t;chatRender()}});
+$('chatbtn').onclick=()=>{chatOpen=!chatOpen;$('chat').classList.toggle('on',chatOpen);$('chatbtn').classList.remove('has');if(chatOpen)chatRender()};
+function chatSend(){const el=$('chin');let t=el.value.trim();if(!t)return;el.value='';let ch=chTab,to=null;
+ const m=t.match(/^\/w\s+(\S+)\s+(.+)$/);if(m){ch='pm';const o=Object.entries(net.others).find(([id,o])=>o.name===m[1]);if(!o){chatSys('相手が見つかりません: '+m[1]);return}to=o[0];t=m[2]}
+ else if(ch==='pm'){chatSys('個人チャットは「/w 名前 内容」で送ります');return}
+ chatPush({ch,from:P.name,text:t,me:1,pm:ch==='pm',to:m?m[1]:''});
+ if(!net.on)chatSys('(オフライン: 他の人には届きません)');netSend({t:'chat',ch,text:t,from:P.name,floor:G.floor,to,id:net.id})}
+$('chsend').onclick=chatSend;$('chin').addEventListener('keydown',e=>{if(e.key==='Enter')chatSend()});
+
+/* ---------- 通信・取引UI ---------- */
+function onlineHtml(){const ids=Object.keys(net.others);let h=`<p class="muted">接続: <b>${esc(net.status)}</b>（${ids.length}人が見えています）<br>※ PeerJSの同時接続は実機・複数端末で未検証の試験機能です。取引は双方の信頼が前提です。</p>`;
+ if(!ids.length)return h+'<p class="muted">他のプレイヤーはいません。</p>';
+ h+=ids.map(id=>{const o=net.others[id];return`<div class="card" style="margin-bottom:6px"><b>${esc(o.name||'?')}</b><small>${o.floor?'地下'+o.floor+'階':'広場'}</small><div class="row" style="margin-top:5px"><select id="g_${esc(id)}" style="max-width:55%;background:#0e141d;color:#fff;border-radius:8px;padding:6px">${P.bag.map(it=>`<option value="${it.id}">${itemName(it)}</option>`).join('')||'<option value="">贈れる駒なし</option>'}</select><button data-a="gift" data-v="${esc(id)}">贈る</button></div></div>`}).join('');return h}
+ACT.gift=(id)=>{const sel=document.getElementById('g_'+id);if(!sel||!sel.value)return;const f=findItem(sel.value);if(!f||f.where!=='bag')return;
+ P.bag.splice(f.i,1);netSend({t:'gift',to:id,item:{kind:f.it.kind,lv:f.it.lv},from:P.name,id:net.id});saveGame();msg('贈りました: '+itemName(f.it))};
+
+/* ---------- 入力 ---------- */
+const pad=$('pad');[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,'・'],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].forEach(([dx,dy,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(!dx&&!dy)waitSearch();else tryDir(dx,dy)};pad.appendChild(b)});
+const ba=document.createElement('button');ba.id='bact';ba.className='';ba.textContent='調べる';ba.onclick=contextAct;$('acts').insertBefore(ba,$('acts').firstChild);
+$('bwait').onclick=waitSearch;$('bpot').onclick=usePotion;$('bbomb').onclick=useBomb;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key;
+ const M={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],q:[-1,-1],e:[1,-1],z:[-1,1],c:[1,1]}[k];
+ if(M){e.preventDefault();tryDir(M[0],M[1])}else if(k===' '){e.preventDefault();waitSearch()}else if(k==='Enter')contextAct();else if(k==='m'||k==='Escape'){modalOpen?closeModal():openMenu()}else if(k==='p')usePotion()});
+// タップ/ピンチ
+const ptrs=new Map();let pinch0=0,zoom0=1,tapStart=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);tapStart={x:e.clientX,y:e.clientY,t:performance.now(),n:ptrs.size};
+ if(ptrs.size===2){const a=[...ptrs.values()];pinch0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);zoom0=view.zoom;tapStart=null}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===2&&pinch0){const a=[...ptrs.values()];view.zoom=clamp(zoom0*Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/pinch0,.55,2)}});
+cv.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;
+ if(tapStart&&tapStart.n===1&&Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<12&&performance.now()-tapStart.t<500)onTap(e.clientX,e.clientY);tapStart=null});
+cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch0=0});
+cv.addEventListener('wheel',e=>{e.preventDefault();view.zoom=clamp(view.zoom*(e.deltaY<0?1.1:1/1.1),.55,2)},{passive:false});
+function screenToTile(px,py){const S=TS(),sk=S*K;return[Math.floor((px-view.w/2)/S+cam.x),Math.floor((py-view.h*.48)/sk+cam.y)]}
+function onTap(px,py){if(dialogOpen||modalOpen||!G||P.hp<=0)return;const [tx,ty]=screenToTile(px,py);
+ const n=npcAt(tx,ty);if(n){if(Math.max(Math.abs(n.x-P.x),Math.abs(n.y-P.y))<=1)talkTo(n);else walkTo(n.x,n.y,true);return}
+ const m=moves().get(tx+','+ty);if(m){path=null;doMove(m);return}
+ if(tx===P.x&&ty===P.y){contextAct();return}
+ if(!inb(tx,ty)||!G.E[idx(tx,ty)])return;
+ if(enemyAt(tx,ty)){msg('届かない…（駒の動きを足して間合いを作ろう）');return}
+ if(walk(tx,ty))walkTo(tx,ty,false)}
+function walkTo(tx,ty,adjacent){if(awakeSeen()){msg('敵が近い！ 自動歩行できません');return}
+ const q=[[P.x,P.y]],prev=new Map([[P.x+','+P.y,null]]);let goal=null;
+ for(let h=0;h<q.length&&!goal;h++){const [x,y]=q[h];for(const [dx,dy] of D8){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(prev.has(k)||!walk(nx,ny)||npcAt(nx,ny)||enemyAt(nx,ny)||!G.E[idx(nx,ny)])continue;
+  if(dx&&dy&&!walk(x+dx,y)&&!walk(x,y+dy))continue;prev.set(k,[x,y]);q.push([nx,ny]);
+  if(adjacent?(Math.max(Math.abs(nx-tx),Math.abs(ny-ty))<=1):(nx===tx&&ny===ty)){goal=[nx,ny];break}}}
+ if(!goal){msg('道が見つからない');return}
+ const out=[];let c=goal;while(c&&!(c[0]===P.x&&c[1]===P.y)){out.push(c);c=prev.get(c[0]+','+c[1])}out.reverse();path=out;autoT=0;autoNpc=adjacent?npcAt(tx,ty):null}
+let autoT=0,autoNpc=null;
+const awakeSeen=()=>!G.lobby&&G.ents.some(e=>!e.asleep&&G.V[idx(e.x,e.y)]);
+function tickAuto(dt){if(!path||!path.length||dialogOpen||modalOpen)return;autoT-=dt;if(autoT>0)return;autoT=.1;
+ if(awakeSeen()){path=null;return}
+ const hp=P.hp,nx=path[0],m=moves().get(nx[0]+','+nx[1]);if(!m||m.cap||m.pvp){path=null;return}
+ path.shift();doMove({...m,kind:'step'});if(P.hp<hp)path=null;
+ if(!path||!path.length){path=null;if(autoNpc&&Math.max(Math.abs(autoNpc.x-P.x),Math.abs(autoNpc.y-P.y))<=1){const n=autoNpc;autoNpc=null;talkTo(n)}}}
+
+/* ---------- 起動 ---------- */
+function boot(){const had=loadSave();P.look=Object.assign(defaultP().look,P.look);P.cnt=Object.assign(defaultP().cnt,P.cnt);P.cnt.byType=P.cnt.byType||{};
+ while(P.equip.length<6)P.equip.push(null);enterFloor(0);chatSys('駒の迷宮へようこそ');
+ if(!P.flags.met)setTimeout(()=>talkTo(G.npcs[0]),500);
+ requestAnimationFrame(render);netBoot();
+ window.__dbg={get P(){return P},get G(){return G},net,enterFloor,moves,doMove,tryDir,talkTo,st,openMenu,ACT,hitEnemy,reach,get stock(){return stock}}}
+</script>
+<script>
+/* ================= 通信(PeerJS・試験的/未検証) =================
+ 固定IDのハブ方式: 最初に入った人がハブになり、他の人はハブへ接続して中継してもらう。
+ これは権威サーバーではない。敵/宝/NPCは同期せず、位置・見た目・チャット・贈り物・PvPのみ。 */
+const HUB='komameikyuu-v1-hub';
+const net={on:false,id:null,hub:false,peer:null,conns:new Map(),hubConn:null,others:{},dead:false,status:'オフライン',retry:0,lastPos:0};
+function netBoot(){const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.async=true;
+ s.onload=()=>startPeer();s.onerror=()=>{net.status='オフライン(通信ライブラリ未読込)'};document.head.appendChild(s);
+ setTimeout(()=>{if(typeof Peer==='undefined')net.status='オフライン(通信ライブラリ未読込)'},6000)}
+function setStatus(t){net.status=t;if(chatOpen)chatRender()}
+function startPeer(){if(typeof Peer==='undefined')return;try{net.peer&&net.peer.destroy()}catch(e){}
+ const p=new Peer(HUB);net.peer=p;net.conns.clear();
+ p.on('open',id=>{net.id=id;net.hub=true;net.on=true;setStatus('接続中(ハブ)');netSendPos(true)});
+ p.on('connection',c=>hubAccept(c));
+ p.on('error',err=>{if(err.type==='unavailable-id'){try{p.destroy()}catch(e){}joinHub()}else scheduleRetry()})}
+function joinHub(){const p=new Peer();net.peer=p;net.hub=false;
+ p.on('open',id=>{net.id=id;const c=p.connect(HUB,{reliable:true});net.hubConn=c;
+  c.on('open',()=>{net.on=true;setStatus('接続中');netSend({t:'hello',id:net.id,name:P.name,look:P.look,floor:G.floor,x:P.x,y:P.y})});
+  c.on('data',d=>onNet(d));c.on('close',()=>{net.on=false;net.others={};setStatus('切断(再接続待ち)');scheduleRetry()});c.on('error',()=>scheduleRetry())});
+ p.on('error',()=>scheduleRetry())}
+function scheduleRetry(){if(net.retryT)return;net.on=false;setStatus('再接続待ち');net.retryT=setTimeout(()=>{net.retryT=0;startPeer()},3000+Math.random()*4000)}
+function hubAccept(c){c.on('open',()=>{net.conns.set(c.peer,c)});
+ c.on('data',d=>{if(d&&d.t==='hello'){c.pid=d.id;
+   c.send({t:'roster',list:[{id:net.id,name:P.name,look:P.look,floor:G.floor,x:P.x,y:P.y},...Object.entries(net.others).map(([id,o])=>({id,name:o.name,look:o.look,floor:o.floor,x:o.x,y:o.y}))]})}
+  if(d&&d.id)c.pid=c.pid||d.id;onNet(d);for(const [k,o] of net.conns)if(o!==c&&o.open)o.send(d)});
+ const gone=()=>{net.conns.delete(c.peer);if(c.pid){delete net.others[c.pid];for(const o of net.conns.values())if(o.open)o.send({t:'bye',id:c.pid});dirty.mini=true}};
+ c.on('close',gone);c.on('error',gone)}
+function netSend(m){if(!net.on)return;m.id=m.id||net.id;try{if(net.hub){for(const c of net.conns.values())if(c.open)c.send(m)}else if(net.hubConn&&net.hubConn.open)net.hubConn.send(m)}catch(e){}}
+function netSendPos(force){const n=performance.now();if(!force&&n-net.lastPos<120)return;net.lastPos=n;netSend({t:'pos',name:P.name,look:P.look,floor:G.floor,x:P.x,y:P.y})}
+setInterval(()=>{if(P&&G&&net.on)netSendPos(true)},2500);
+function upsert(id,d){if(!id||id===net.id)return;const o=net.others[id];
+ if(!o){net.others[id]={name:d.name,look:d.look,floor:d.floor,x:d.x,y:d.y,dx:d.x,dy:d.y,seen:Date.now()};chatSys((d.name||'誰か')+' が現れた');dirty.mini=true}
+ else{if(d.name)o.name=d.name;if(d.look)o.look=d.look;o.floor=d.floor;o.x=d.x;o.y=d.y;o.seen=Date.now()}}
+function onNet(d){if(!d||typeof d!=='object'||!P)return;
+ switch(d.t){
+  case 'roster':for(const r of d.list||[])upsert(r.id,r);break;
+  case 'hello':case 'pos':upsert(d.id,d);break;
+  case 'bye':if(net.others[d.id]){chatSys((net.others[d.id].name||'誰か')+' が去った');delete net.others[d.id]}break;
+  case 'chat':{if(d.ch==='pm'&&d.to!==net.id)break;if(d.ch==='floor'&&d.floor!==G.floor)break;if(typeof d.text!=='string')break;
+   chatPush({ch:d.ch==='pm'?'pm':(d.ch==='floor'?'floor':'all'),from:String(d.from||'?').slice(0,16),text:d.text.slice(0,120)});break}
+  case 'gift':if(d.to===net.id&&d.item&&KIND[d.item.kind]){giveItem({kind:d.item.kind,lv:clamp(+d.item.lv||1,1,5)},true);msg((d.from||'誰か')+' から駒が届いた')}break;
+  case 'hit':if(d.to===net.id&&G.floor>0&&P.hp>0){const dmg=clamp(+d.dmg||1,1,60);hurtPlayer(dmg,'PvP');msg((d.from||'誰か')+' に攻撃された! -'+dmg);refreshHud();
+    if(P.hp<=0){netSend({t:'kill',to:d.id,gold:Math.floor(P.gold*.3),victim:P.name});}}break;
+  case 'kill':if(d.to===net.id){const g=clamp(+d.gold||0,0,5000);P.gold+=g;toast('PvP勝利! +'+g+'G');saveGame();refreshHud()}break}}
+setInterval(()=>{const n=Date.now();for(const id in net.others)if(n-net.others[id].seen>12000){delete net.others[id];dirty.mini=true}},3000);
+</script>
+<script>boot()</script>
+</body></html>
