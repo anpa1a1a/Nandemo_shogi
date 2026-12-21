@@ -133,8 +133,8 @@ setInterval(()=>{if(L.on)republish()},15000);
 const $=id=>document.getElementById(id);
 const ORTH=[[0,-1],[1,0],[0,1],[-1,0]],DIAG=[[1,-1],[1,1],[-1,1],[-1,-1]],D8=[...ORTH,...DIAG];
 const KN=[[1,-2],[2,-1],[2,1],[1,2],[-1,2],[-2,1],[-2,-1],[-1,-2]];
-const TL={WALL:0,FLOOR:1,SECRET:2,DOWN:3,UP:4,PORTAL:5,SHRINE:6,GATE:7,ARMY:8};
-const WALKABLE=[0,1,0,1,1,1,1,1];           // index=tile type
+const TL={WALL:0,FLOOR:1,SECRET:2,DOWN:3,UP:4,PORTAL:5,SHRINE:6,GATE:7,ARMY:8,FIELD:9};
+const WALKABLE=[0,1,0,1,1,1,1,1,1,1];           // index=tile type
 const SEED='komaMeikyuu-main';               // 全員共通。階層の地形は同じシードから生成される
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -158,11 +158,11 @@ const KIND={
 const PROMO={'歩':'と','香':'杏','桂':'圭','銀':'全','角':'馬','飛':'龍'};
 const BASEK=['歩','香','桂','銀','金','角','飛'];
 const LVCOL=['','#9aa4b2','#6fcf8a','#6ab7ff','#c78bff','#ffcf5a'];
-function itemEff(it){const k=KIND[it.kind],m=1+.4*(it.lv-1),r=n=>Math.round(n*m);
- return{atk:r(k.atk||0),def:r(k.def||0),spd:r(k.spd||0),hp:r(k.hp||0),orth:k.orth?k.orth+it.lv-1:0,diag:k.diag?k.diag+it.lv-1:0,knight:k.knight||0}}
+function itemEff(it){const k=KIND[it.kind],m=1+.4*(it.lv-1),r=n=>Math.round(n*m),a=it.aff||{};
+ return{atk:r(k.atk||0)+(a.atk||0),def:r(k.def||0)+(a.def||0),spd:r(k.spd||0)+(a.spd||0),hp:r(k.hp||0)+(a.hp||0),mp:r(k.mp||0)+(a.mp||0),orth:k.orth?k.orth+it.lv-1:0,diag:k.diag?k.diag+it.lv-1:0,knight:k.knight||0}}
 function itemDesc(it){const e=itemEff(it),a=[];if(e.orth)a.push('縦横'+e.orth);if(e.diag)a.push('斜め'+e.diag);if(e.knight)a.push('桂跳び');
- if(e.atk)a.push('攻+'+e.atk);if(e.def)a.push('防+'+e.def);if(e.spd)a.push('速+'+e.spd);if(e.hp)a.push('体+'+e.hp);return a.join(' ')}
-const itemName=it=>KIND[it.kind].n+' Lv'+it.lv;
+ if(e.atk)a.push('攻+'+e.atk);if(e.def)a.push('防+'+e.def);if(e.spd)a.push('速+'+e.spd);if(e.hp)a.push('体+'+e.hp);if(e.mp)a.push('魔力+'+e.mp);return a.join(' ')}
+const itemName=it=>(it.nm||KIND[it.kind].n)+' Lv'+it.lv;
 
 /* ---------- 敵データ ---------- */
 const EN={
@@ -188,10 +188,18 @@ const EN={
  chessq:{ch:'Q',n:'黒のクイーン',hp:150,atk:11,def:3,xp:150,col:'#2d2d36',boss:1,slide:{d:D8,r:7},summon:'cpawn',vis:'chess',cp:'Q'},
  gosei:{ch:'碁',n:'碁聖',hp:170,atk:10,def:6,xp:170,col:'#22252c',boss:1,step:D8,summon:'stone',vis:'gosei'},
  reversi:{ch:'反',n:'リバーシの魔王',hp:200,atk:14,def:4,xp:260,col:'#2f6b4a',boss:1,slide:{d:D8,r:5},summon:'disc',vis:'rev'},
+ tokin:{ch:'と',n:'と金',hp:11,atk:6,def:1,xp:9,col:'#c9a23a',step:D8,comp:1},
+ narikyo:{ch:'杏',n:'成香',hp:14,atk:7,def:1,xp:12,col:'#b8864a',slide:{d:ORTH,r:5},step:DIAG,comp:1},
+ narikei:{ch:'圭',n:'成桂',hp:15,atk:8,def:1,xp:13,col:'#6a8fb0',leap:1,step:ORTH,comp:1},
+ narigin:{ch:'全',n:'成銀',hp:20,atk:8,def:3,xp:15,col:'#b8c0cc',step:D8,slide:{d:DIAG,r:3},comp:1},
+ ryuma:{ch:'馬',n:'竜馬',hp:24,atk:10,def:2,xp:22,col:'#8a5fc0',slide:{d:DIAG,r:8},step:ORTH,comp:1},
+ ryuo:{ch:'龍',n:'龍王',hp:28,atk:11,def:3,xp:26,col:'#c0503a',slide:{d:ORTH,r:8},step:DIAG,comp:1},
+ guard:{ch:'衛',n:'近衛駒',hp:26,atk:9,def:3,xp:24,col:'#4f8a6a',step:D8,shoot:4,slide:{d:ORTH,r:2},comp:1},
+ amazon:{ch:'合',n:'合駒(飛角桂)',hp:34,atk:13,def:4,xp:40,col:'#d04aa0',slide:{d:D8,r:6},leap:1,comp:1},
  boss1:{ch:'金',n:'金将の番人',hp:70,atk:8,def:3,xp:60,col:'#c9a23a',step:D8,boss:1,summon:1},
  boss2:{ch:'龍',n:'飛龍',hp:130,atk:12,def:4,xp:140,col:'#b8453a',slide:{d:ORTH,r:8},step:DIAG,boss:1,summon:1},
  boss3:{ch:'竜',n:'竜王',hp:220,atk:17,def:6,xp:300,col:'#7a3fb0',slide:{d:D8,r:7},leap:1,boss:1,summon:1}};
-const POOL=[['pawn',1,10],['cpawn',1,5,'chess'],['die',2,3,'sugoroku'],['bomber',2,3],['lance',2,5],['knight',3,5],['cknight',3,4,'chess'],['archer',3,4],['stone',3,3,'go'],['silver',4,4],['bishop',4,4],['cbishop',4,3,'chess'],['gold',5,3],['ghost',5,3],['disc',5,3,'reversi'],['crook',5,3,'chess'],['rook',6,4],['queen',8,3,'chess']];
+const POOL=[['pawn',1,10],['cpawn',1,5,'chess'],['die',2,3,'sugoroku'],['bomber',2,3],['lance',2,5],['knight',3,5],['cknight',3,4,'chess'],['archer',3,4],['stone',3,3,'go'],['silver',4,4],['bishop',4,4],['cbishop',4,3,'chess'],['gold',5,3],['ghost',5,3],['disc',5,3,'reversi'],['crook',5,3,'chess'],['rook',6,4],['queen',8,3,'chess'],['tokin',2,4],['narikyo',4,3],['narikei',5,3],['narigin',6,3],['guard',7,3],['ryuma',8,3],['ryuo',9,3],['amazon',11,2]];
 function mkEnemy(type,x,y,f,id){const b=EN[type],s=1+.22*(f-1);
  const hp=Math.round(b.hp*s);return{id,type,x,y,dx:x,dy:y,hp,mhp:hp,atk:b.atk+Math.floor((f-1)*.7),def:b.def+Math.floor((f-1)/3),asleep:true,alert:0,flash:0,cd:0}}
 
@@ -281,25 +289,43 @@ function genFloor(f){
 
 /* ---------- 広場(ロビー) ---------- */
 function genLobby(){
- const w=36,h=26,T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,Rg=new Uint8Array(w*h);
- T.fill(1);
- for(const [x,y] of [[8,6],[27,6],[8,18],[27,18],[14,12],[21,12],[14,9],[21,9]])T[ix(x,y)]=0;   // 将棋盤に立つ大きな駒(飾り)
- const cx=w>>1;T[ix(cx,3)]=5;T[ix(w-2,h>>1)]=7;T[ix(1,h>>1)]=8;
+ const w=64,h=44,T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,Rg=new Uint8Array(w*h);T.fill(1);
+ for(let x=0;x<w;x++){T[ix(x,0)]=0;T[ix(x,h-1)]=0}for(let y=0;y<h;y++){T[ix(0,y)]=0;T[ix(w-1,y)]=0}
+ const pil=new Set(),signs=[],blk=(x0,y0,ww,hh,t)=>{for(let y=y0;y<y0+hh;y++)for(let x=x0;x<x0+ww;x++)T[ix(x,y)]=0;signs.push({x:x0+(ww>>1)-0,y:y0+hh-1,t})};
+ blk(6,5,9,5,'冒険者ギルド');blk(49,5,9,5,'魔術塔');blk(17,5,7,4,'鍛冶屋');blk(41,5,7,4,'対局受付');blk(6,19,8,5,'工房');blk(50,19,8,5,'市場');blk(18,19,7,4,'装飾屋');blk(39,19,7,4,'宿屋(休憩所)');
+ for(const [x,y] of [[26,15],[38,15],[26,29],[38,29],[32,13],[32,31],[20,30],[44,30],[12,14],[52,14],[12,30],[52,30],[4,40],[59,40],[4,4],[59,4]]){if(T[ix(x,y)]===1){T[ix(x,y)]=0;pil.add(ix(x,y))}}
+ const cx=32;T[ix(cx,3)]=5;T[ix(w-3,22)]=7;T[ix(2,22)]=8;T[ix(cx,h-3)]=9;
  const npcs=[
-  {id:'guide',x:cx-5,y:h-6,ch:'歩',n:'案内人・歩之進',col:'#8fa6c8',role:'案内'},
-  {id:'deco',x:6,y:11,ch:'銀',n:'装飾師・銀次郎',col:'#cfd6e0',role:'装飾'},
-  {id:'quest',x:cx+7,y:10,ch:'金',n:'依頼人・金子',col:'#d6b04a',role:'依頼'},
-  {id:'shop',x:cx+9,y:17,ch:'飛',n:'商人・飛助',col:'#c0604d',role:'商店'},
-  {id:'rooms',x:cx+4,y:h-8,ch:'玉',n:'受付・玉江',col:'#e6a0b8',role:'ルーム'},
-  {id:'smith',x:cx-9,y:17,ch:'角',n:'鍛冶師・角蔵',col:'#8a68b8',role:'鍛冶'},
-  {id:'army',x:11,y:13,ch:'桂',n:'出陣係・桂吾',col:'#4aa86a',role:'駒軍団'}];
- return{w,h,T,Rg,rooms:[],ents:[],items:[],traps:new Map(),up:{x:cx,y:h-4},down:{x:cx,y:3},spawn:{x:cx,y:h-5},npcs,secretRooms:0,seeds:[],lobby:true}}
+  {id:'quest',x:10,y:11,ch:'金',n:'ギルド長・金子',col:'#d6b04a',role:'クエスト'},
+  {id:'mage',x:53,y:11,ch:'魔',n:'魔術師・桂花',col:'#8a7cff',role:'魔術台'},
+  {id:'smith',x:20,y:10,ch:'角',n:'鍛冶師・角蔵',col:'#8a68b8',role:'鍛冶'},
+  {id:'rooms',x:44,y:10,ch:'玉',n:'受付・玉江',col:'#e6a0b8',role:'ルーム'},
+  {id:'craft',x:10,y:25,ch:'工',n:'工匠・金吾',col:'#c98a4a',role:'工房'},
+  {id:'shop',x:54,y:25,ch:'飛',n:'商人・飛助',col:'#c0604d',role:'商店'},
+  {id:'deco',x:21,y:24,ch:'銀',n:'装飾師・銀次郎',col:'#cfd6e0',role:'装飾'},
+  {id:'guide',x:28,y:35,ch:'歩',n:'案内人・歩之進',col:'#8fa6c8',role:'案内'},
+  {id:'army',x:6,y:22,ch:'桂',n:'出陣係・桂吾',col:'#4aa86a',role:'駒軍団'}];
+ signs.push({x:cx,y:3,t:'迷宮転送陣'},{x:2,y:22,t:'軍団の門'},{x:w-3,y:22,t:'将棋の門'},{x:cx,y:h-3,t:'フィールドへ'});
+ return{w,h,T,Rg,rooms:[],ents:[],items:[],traps:new Map(),up:{x:cx,y:h-5},down:{x:cx,y:5},spawn:{x:cx,y:34},npcs,secretRooms:0,seeds:[],lobby:true,pil,signs}}
+/* ---------- フィールド(オープンエリア) ---------- */
+function genField(f){
+ const w=84,h=64,T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,Rg=new Uint8Array(w*h),R=Math.random;T.fill(1);
+ for(let x=0;x<w;x++){T[ix(x,0)]=0;T[ix(x,h-1)]=0}for(let y=0;y<h;y++){T[ix(0,y)]=0;T[ix(w-1,y)]=0}
+ for(let i=0;i<110;i++){let x=2+Math.floor(R()*(w-4)),y=2+Math.floor(R()*(h-4));const n=1+Math.floor(R()*4);for(let k=0;k<n;k++){if(x>1&&y>1&&x<w-2&&y<h-2)T[ix(x,y)]=0;x+=Math.floor(R()*3)-1;y+=Math.floor(R()*3)-1}}
+ const up={x:w>>1,y:h-3};for(let y=up.y-3;y<h-1;y++)for(let x=up.x-4;x<=up.x+4;x++)T[ix(x,y)]=1;T[ix(up.x,up.y)]=4;
+ const bd=themeOf(f).board,pool=POOL.filter(p=>p[1]<=f&&(!p[3]||p[3]===bd)),tot=pool.reduce((a,p)=>a+p[2],0),pick=()=>{let r=R()*tot;for(const p of pool){r-=p[2];if(r<=0)return p[0]}return pool[0][0]};
+ const free=()=>{for(let t=0;t<200;t++){const x=2+Math.floor(R()*(w-4)),y=2+Math.floor(R()*(h-4));if(T[ix(x,y)]===1&&Math.abs(x-up.x)+Math.abs(y-up.y)>12)return[x,y]}return null};
+ const ents=[],items=[];let eid=1;
+ for(let i=0;i<60;i++){const p=free();if(!p)continue;const grp=R()<.35?2+Math.floor(R()*2):1;for(let g=0;g<grp;g++){const x=p[0]+g,y=p[1];if(T[ix(x,y)]===1)ents.push(mkEnemy(pick(),x,y,f,eid++))}}
+ for(let i=0;i<14;i++){const p=free();if(p)items.push({x:p[0],y:p[1],k:'chest',seed:Math.floor(R()*1e6),rich:R()<.2?1:0})}
+ for(let i=0;i<18;i++){const p=free();if(p)items.push({x:p[0],y:p[1],k:R()<.6?'gold':R()<.5?'potion':'bomb',v:8+Math.floor(R()*12)+f*6})}
+ return{w,h,T,Rg,rooms:[],ents,items,traps:new Map(),up,down:{x:up.x,y:up.y},secretRooms:0,secretPass:0,seeds:[],boss:null,field:true}}
 </script>
 <script>
 /* ================= ゲーム状態 ================= */
 let P=null,G=null;const SAVEKEY='komaMeikyuu_v1';
 const OPT={threat:true,sound:true};
-function defaultP(){return{name:'名無しの王',look:{wood:0,gloss:1,metal:1,crown:0,aura:0,trail:0,kanji:0},hp:30,maxhp:30,atk:4,def:1,spd:1,lv:1,xp:0,gold:60,potions:2,bombs:1,equip:[null,null,null,null],slots:4,bag:[],deepest:0,cnt:{kills:0,gold:0,secrets:0,chests:0,boss:0,byType:{}},quests:[],flags:{},nextId:1,x:0,y:0}}
+function defaultP(){return{name:'名無しの王',look:{wood:0,gloss:1,metal:1,crown:0,aura:0,trail:0,kanji:0},hp:30,maxhp:30,atk:4,def:1,spd:1,lv:1,xp:0,gold:60,mp:12,mats:{},spells:[],run:null,mpBonus:0,tn:0,potions:2,bombs:1,equip:[null,null,null,null],slots:4,bag:[],deepest:0,cnt:{kills:0,gold:0,secrets:0,chests:0,boss:0,byType:{}},quests:[],flags:{},nextId:1,x:0,y:0}}
 function loadSave(){try{const s=localStorage.getItem(SAVEKEY);if(s){P=Object.assign(defaultP(),JSON.parse(s));return true}}catch(e){}P=defaultP();return false}
 function saveGame(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
 function eq(){const a={atk:0,def:0,spd:0,hp:0,orth:0,diag:0,knight:0};
@@ -326,7 +352,7 @@ function toast(t,ms){const m=$('toast');m.textContent=t;m.classList.add('on');cl
 function enterFloor(f,from){
  moveCache=null;G=f===0?genLobby():genFloor(f);G.floor=f;G.turn=0;G.npcs=G.npcs||[];
  const n=G.w*G.h;G.V=new Uint8Array(n);G.E=new Uint8Array(n);G.nextEid=1000;
- const s=f===0?G.spawn:(from==='up'?G.down:G.up);P.x=s.x;P.y=s.y;P.dx=P.x;P.dy=P.y;
+ const s=f===0?(from==='field'?{x:32,y:40}:G.spawn):(from==='up'?G.down:G.up);P.x=s.x;P.y=s.y;P.dx=P.x;P.dy=P.y;
  if(f>P.deepest)P.deepest=f;
  G.regionShown=-1;cam.x=P.x+.5;cam.y=P.y+.5;
  FX.parts.length=0;FX.floats.length=0;path=null;
@@ -359,7 +385,7 @@ function endTurn(freeMove){
  moveCache=null;
  G.turn++;
  if(!G.lobby){
-  if(!(freeMove&&Math.random()<Math.min(.5,st().spd*.04))){enemyPhase()}else{addFloat(P.x,P.y-1,'疾風!','#9fe8ff')}
+  if(!((freeMove&&Math.random()<Math.min(.5,st().spd*.04))||(P.haste>0&&P.haste--))){enemyPhase()}else{addFloat(P.x,P.y-1,'疾風!','#9fe8ff')}
   if(G.turn%8===0&&P.hp<st().maxhp)P.hp++;
  }
  const sm=st().maxhp;if(P.hp>sm)P.hp=sm;
@@ -434,7 +460,8 @@ function waitSearch(){if(P.hp<=0||dialogOpen||modalOpen)return;path=null;
  sfx('wait');endTurn(false)}
 function contextAct(){if(P.hp<=0||dialogOpen||modalOpen)return;const t=tileAt(P.x,P.y);
  if(t===TL.DOWN){enterFloor(G.floor+1,'down');return}
- if(t===TL.UP){if(G.floor<=1){enterFloor(0)}else enterFloor(G.floor-1,'up');return}
+ if(t===TL.FIELD){enterField();return}
+ if(t===TL.UP){if(G.field){enterFloor(0,'field')}else if(G.floor<=1){enterFloor(0)}else enterFloor(G.floor-1,'up');return}
  if(t===TL.PORTAL){portalMenu();return}
  if(t===TL.GATE){gateMenu();return}
  if(t===TL.ARMY){armyMenu();return}
@@ -465,6 +492,8 @@ function enemyPhase(){
  const dist=bfsField(P.x,P.y,26);
  for(const e of G.ents.slice()){if(e.dead||P.hp<=0)continue;const b=EN[e.type];
   const cheb=Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y));
+  if(e.burn>0){e.burn--;hitEnemy(e,2);if(e.dead)continue}
+  if(e.stun>0){e.stun--;e.flash=.3;continue}
   if(e.asleep){if(G.V[idx(e.x,e.y)]&&cheb<=7&&Math.random()<.7){e.asleep=false;e.alert=14;addFloat(e.x,e.y-1,'!','#ffcf5a')}else continue}
   if(G.V[idx(e.x,e.y)])e.alert=14;else e.alert--;
   if(b.summon&&e.alert>0&&++e.cd%6===0){let n=0;for(const [dx,dy] of D8){const x=e.x+dx,y=e.y+dy;if(n<2&&walk(x,y)&&!enemyAt(x,y)&&!(x===P.x&&y===P.y)){const s=mkEnemy(b.summon===1?'pawn':b.summon,x,y,G.floor,G.nextEid++);s.asleep=false;s.alert=14;G.ents.push(s);n++;burst(x,y,'#c9a23a',8)}}if(n){addFloat(e.x,e.y-1,'召喚','#ffcf5a');continue}}
@@ -723,11 +752,12 @@ function render(now){
  for(let y=y0;y<=y1;y++){
   const xs=[];for(let x=x0;x<=x1;x++)xs.push(x);xs.sort((a,b)=>Math.abs(b+.5-cam.x)-Math.abs(a+.5-cam.x));
   for(const x of xs){const k=y*w+x;if(!E[k])continue;const t=T[k];
-   if(t===0||t===2){const vis=V[k];if(G.lobby)drawPillar(x,y);else wallBlock(x,y,vis,th);
+   if(t===0||t===2){const vis=V[k];if(G.lobby&&(!G.pil||G.pil.has(k)))drawPillar(x,y);else wallBlock(x,y,vis,th);
     if(t===2&&vis&&Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<=2&&Math.sin(gt*5+x*3+y)>.3){const q=proj(x+.2+.6*(((x*7+y*3)%5)/5),y+1.01,.3+.2*Math.sin(gt+x));ctx.fillStyle='rgba(255,236,150,.9)';ctx.fillRect(q[0]-1.5,q[1]-1.5,3,3);ctx.fillRect(q[0]-4,q[1]-.5,8,1)}}
    else if(t===TL.PORTAL)drawPortal3(x,y,'#8fe0ff','rgba(120,200,255,.35)','');
-   else if(t===TL.GATE)drawPortal3(x,y,'#ffd36a','rgba(255,200,90,.35)','将棋');else if(t===TL.ARMY)drawPortal3(x,y,'#6be08f','rgba(90,230,140,.35)','軍団')}
+   else if(t===TL.GATE)drawPortal3(x,y,'#ffd36a','rgba(255,200,90,.35)','将棋');else if(t===TL.ARMY)drawPortal3(x,y,'#6be08f','rgba(90,230,140,.35)','軍団');else if(t===TL.FIELD)drawPortal3(x,y,'#9be86a','rgba(150,230,100,.35)','野')}
   while(ei<ents.length&&Pk(ents[ei].y+.0001)<=y){drawEnt(ents[ei]);ei++}}
+ if(G.signs)for(const sg of G.signs){if(Math.abs(sg.x-cam.x)>14||Math.abs(sg.y-cam.y)>12)continue;const p=proj(sg.x+.5,sg.y+.5,1.7);lab(sg.t,p[0],p[1],'#ffe9b0',Math.max(11,S*.28))}
  // 手前の壁で王が隠れるとき、うっすら重ねて見せる
  if(!G.lobby){let occ=false;for(let dy=1;dy<=2&&!occ;dy++)for(let dx=-1;dx<=1;dx++){const tt=tileAt(P.x+dx,P.y+dy);if(tt===0||tt===2){occ=true;break}}if(occ)drawMe(true)}
  // --- 粒子・数字
@@ -765,10 +795,10 @@ function sfx(n){if(!OPT.sound)return;try{AC=AC||new(window.AudioContext||window.
  let t=AC.currentTime;for(const [f,d,ty,v] of T){const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d*.9}}catch(e){}}
 
 function refreshHud(){if(!P||!G)return;const s=st();
- $('stat').innerHTML=`<b>${esc(P.name)}</b>　Lv${P.lv}　<span class="muted">${G.floor?('地下'+G.floor+'階'):'広場'}</span><div id="hpbar"><i style="width:${clamp(P.hp/s.maxhp*100,0,100)}%"></i></div>HP ${Math.max(0,P.hp)}/${s.maxhp}<div id="xpbar"><i style="width:${P.xp/(10+P.lv*12)*100}%"></i></div>攻${s.atk} 防${s.def} 速${s.spd}　<b>${P.gold}</b>G`;
+ $('stat').innerHTML=`<b>${esc(P.name)}</b>　Lv${P.lv}　<span class="muted">${G.field?'フィールドLv'+G.floor:G.floor?('地下'+G.floor+'階'):'街'}</span><div id="hpbar"><i style="width:${clamp(P.hp/s.maxhp*100,0,100)}%"></i></div>HP ${Math.max(0,P.hp)}/${s.maxhp}<div id="xpbar"><i style="width:${P.xp/(10+P.lv*12)*100}%"></i></div>攻${s.atk} 防${s.def} 速${s.spd}　<b>${P.gold}</b>G`;
  $('bpot').textContent='薬×'+P.potions;$('bbomb').textContent='爆弾×'+P.bombs;
  $('equip').innerHTML=P.equip.map((it,i)=>i>=P.slots?'':(it?`<span class="orb" style="border-color:${LVCOL[it.lv]}">${it.kind}</span>`:'<span class="orb empty">空</span>')).join('');
- const t=tileAt(P.x,P.y),b=$('bact');b.textContent=t===TL.DOWN?'降りる':t===TL.UP?(G.floor<=1?'広場へ':'昇る'):t===TL.PORTAL?'転送':t===TL.GATE?'将棋へ':t===TL.ARMY?'軍団へ':t===TL.SHRINE?'泉':'調べる';
+ const t=tileAt(P.x,P.y),b=$('bact');b.textContent=t===TL.DOWN?'降りる':t===TL.UP?(G.field||G.floor<=1?'街へ':'昇る'):t===TL.PORTAL?'転送':t===TL.GATE?'将棋へ':t===TL.ARMY?'軍団へ':t===TL.FIELD?'野へ出る':t===TL.SHRINE?'泉':'調べる';
  b.className=t>=3?'gold':''}
 
 /* ---------- モーダル ---------- */
@@ -786,7 +816,7 @@ const findItem=id=>{id=+id;let i=P.bag.findIndex(x=>x.id===id);if(i>=0)return{it
 
 /* ---------- メニュー ---------- */
 let menuTab='status';
-function menuScreen(){const s=st();let h=`<h2>メニュー</h2>`+tabs(menuTab,[['status','状態'],['equip','装備'],['items','道具'],['online','ルーム・通信'],['set','設定'],['help','ヘルプ']],'mtab');
+function menuScreen(){const s=st();let h=`<h2>メニュー</h2>`+tabs(menuTab,[['status','状態'],['equip','装備'],['items','道具・素材'],['quest','クエスト'],['magic','魔法'],['relic','遺物'],['online','ルーム・通信'],['set','設定'],['help','ヘルプ']],'mtab');
  if(menuTab==='status'){h+=`<div class="grid"><div class="card"><b>${esc(P.name)}</b><small>Lv${P.lv}　経験値 ${P.xp}/${10+P.lv*12}</small><small>HP ${P.hp}/${s.maxhp}</small></div>
  <div class="card"><b>攻${s.atk} 防${s.def} 速${s.spd}</b><small>基礎: 攻${P.atk} 防${P.def} 速${P.spd}（装備で加算）</small></div>
  <div class="card"><b>移動能力</b><small>王の一歩(8方向)${s.orth?'・縦横スライド'+s.orth:''}${s.diag?'・斜めスライド'+s.diag:''}${s.knight?'・桂跳び':''}</small></div>
@@ -794,8 +824,11 @@ function menuScreen(){const s=st();let h=`<h2>メニュー</h2>`+tabs(menuTab,[[
  <p class="muted">プレイヤーは常に「王将」です。装備は動きや能力を足すだけで、王の形は変わりません。見た目は広場の装飾師で変えられます。</p>`}
  else if(menuTab==='equip'){h+=`<h3>装備スロット (${P.equip.filter((x,i)=>x&&i<P.slots).length}/${P.slots})</h3><div class="grid">`;
   for(let i=0;i<P.slots;i++){const it=P.equip[i];h+=it?itemCard(it,`<button data-a="unequip" data-v="${i}">外す</button>`):`<div class="card"><small>空きスロット</small></div>`}
-  h+=`</div><h3>持ち物（${P.bag.length}）</h3><div class="grid">`+(P.bag.map(it=>itemCard(it,`<button class="gold" data-a="equip" data-v="${it.id}">装備</button><button data-a="drop" data-v="${it.id}">捨てる</button>`)).join('')||'<small class="muted">なし</small>')+'</div>'}
- else if(menuTab==='items'){h+=`<div class="grid"><div class="card"><b>薬 ×${P.potions}</b><small>体力を40%回復</small><button data-a="pot" style="margin-top:5px">使う</button></div><div class="card"><b>爆弾 ×${P.bombs}</b><small>周囲を攻撃し、隠し通路を暴く（ダンジョン内）</small></div></div>`}
+  {const dl=dupList();h+=`</div><h3>持ち物（${P.bag.length}）</h3><div class="row"><button data-a="dupall" ${dl.length?'':'disabled'}>重複を一括分解 (${dl.length})</button><button data-a="dislv" data-v="1">Lv1を一括分解</button></div><div class="grid">`}+(P.bag.map(it=>itemCard(it,`<button class="gold" data-a="equip" data-v="${it.id}">装備</button><button data-a="drop" data-v="${it.id}">捨てる</button>`)).join('')||'<small class="muted">なし</small>')+'</div>'}
+ else if(menuTab==='items'){h+=`<div class="grid"><div class="card"><b>薬 ×${P.potions}</b><small>体力を40%回復</small><button data-a="pot" style="margin-top:5px">使う</button></div><div class="card"><b>爆弾 ×${P.bombs}</b><small>周囲を攻撃し、隠し通路を暴く（ダンジョン内）</small></div></div><h3>素材</h3><div class="grid">${MATK.map(k=>`<div class="card"><b style="color:${MAT[k].c}">${MAT[k].n} ×${P.mats[k]||0}</b></div>`).join('')}</div><p class="muted">素材は敵・宝箱から手に入ります。街の工房で駒や武具を作れます。</p>`}
+ else if(menuTab==='quest'){h+=questLogHtml()}
+ else if(menuTab==='magic'){h+=magicTabHtml()}
+ else if(menuTab==='relic'){h+=relicTabHtml()}
  else if(menuTab==='online'){h+=onlineHtml()}
  else if(menuTab==='set'){h+=`<div class="row"><button data-a="optThreat">危険マス表示: ${OPT.threat?'ON':'OFF'}</button><button data-a="optSound">効果音: ${OPT.sound?'ON':'OFF'}</button></div>
   <h3>ズーム</h3><div class="row"><button data-a="zoom" data-v="-1">縮小</button><button data-a="zoom" data-v="1">拡大</button><span class="muted">ピンチ操作でも可</span></div><h3>視点の角度</h3><div class="row"><button data-a="tilt" data-v="-1">斜めに</button><button data-a="tilt" data-v="1">真上寄りに</button></div>
@@ -843,7 +876,7 @@ $('vnlog').onclick=ev=>{ev.stopPropagation();const old=$('mbody').innerHTML;cons
 ACT.logClose=()=>{$('modal').classList.remove('on');modalOpen=false;return false};
 
 /* ---------- NPC ---------- */
-const NPCH={army:{n:'出陣係・桂吾',ch:'桂',col:'#4aa86a'},guide:{n:'案内人・歩之進',ch:'歩',col:'#8fa6c8'},deco:{n:'装飾師・銀次郎',ch:'銀',col:'#cfd6e0',metal:'#dfe6ee'},quest:{n:'依頼人・金子',ch:'金',col:'#d6b04a',crown:1},shop:{n:'商人・飛助',ch:'飛',col:'#c0604d'},smith:{n:'鍛冶師・角蔵',ch:'角',col:'#8a68b8'},rooms:{n:'受付・玉江',ch:'玉',col:'#e6a0b8',crown:1},sys:{n:'？？？',ch:'王',col:'#d8c28a'}};
+const NPCH={mage:{n:'魔術師・桂花',ch:'魔',col:'#8a7cff',crown:0},craft:{n:'工匠・金吾',ch:'工',col:'#c98a4a',metal:'#cfa24a'},army:{n:'出陣係・桂吾',ch:'桂',col:'#4aa86a'},guide:{n:'案内人・歩之進',ch:'歩',col:'#8fa6c8'},deco:{n:'装飾師・銀次郎',ch:'銀',col:'#cfd6e0',metal:'#dfe6ee'},quest:{n:'依頼人・金子',ch:'金',col:'#d6b04a',crown:1},shop:{n:'商人・飛助',ch:'飛',col:'#c0604d'},smith:{n:'鍛冶師・角蔵',ch:'角',col:'#8a68b8'},rooms:{n:'受付・玉江',ch:'玉',col:'#e6a0b8',crown:1},sys:{n:'？？？',ch:'王',col:'#d8c28a'}};
 async function talkTo(n){if(dialogOpen||modalOpen)return;const w=NPCH[n.id];path=null;
  if(n.id==='guide')await guideTalk(w);
  else if(n.id==='deco'){await vn(w,P.flags.decoMet?'おや、いらっしゃい。今日はどう飾りましょう？':'私は装飾師の銀次郎。あなたの「王」を飾るのが仕事です。形は変えられませんが、色も艶も、オーラまで思いのままですよ。',null,'smile');P.flags.decoMet=1;endTalk();screen(decoScreen,'deco')}
@@ -851,6 +884,8 @@ async function talkTo(n){if(dialogOpen||modalOpen)return;const w=NPCH[n.id];path
  else if(n.id==='shop'){await vn(w,'いらっしゃい！ 薬も爆弾も駒も、お代さえあれば何でも。不要な駒の買い取りもやってるぜ。',null,'smile');endTalk();shopStock();screen(shopScreen,'shop')}
  else if(n.id==='rooms'){await vn(w,'ここは公開ロビーの対局受付です。将棋のルームを作ったり、募集中の部屋に参加したりできますよ。将棋のロビーにいる人とも、同じ名簿とチャットでつながっています。',null,'smile');endTalk();screen(roomsScreen,'rooms')}
  else if(n.id==='army'){const c=await vn(w,'出陣だ！ 将棋盤から駒を呼び出して、王様が連れて行き、投げて戦うのだ。ボスは手強いぞ。',['駒軍団へ出陣','やめる'],'smile');endTalk();if(c===0)ACT.army()}
+ else if(n.id==='mage'){await vn(w,'ここは魔術台。駒の力を「手順」にして、自分だけの魔法を組み上げるのよ。効果の数値は自由。ただし強い魔法ほど魔力を食うわ。',null,'think');endTalk();screen(mageScreen,'mage')}
+ else if(n.id==='craft'){await vn(w,'素材さえあれば、駒も武具も俺が作ってやる。不要な駒は分解して素材に戻せ。重複の整理もできるぞ。',null,'smile');endTalk();screen(craftScreen,'craft')}
  else if(n.id==='smith'){await vn(w,'駒を鍛えたいのか。強化、成り、そして修行……金は取るが、腕は確かだ。',null,'think');endTalk();screen(smithScreen,'smith')}
  endTalk()}
 async function guideTalk(w){
@@ -920,14 +955,14 @@ const QUESTS=[
  {id:'q_boss',t:'番人を1体倒す',v:c=>c.boss,tg:1,rw:{g:300,item:{kind:'金',lv:3}}},
  {id:'q_gold',t:'迷宮で500G稼ぐ',v:c=>c.gold,tg:500,rw:{g:200,pot:3}}];
 const qdef=id=>QUESTS.find(q=>q.id===id);
-const rwText=r=>[r.g?r.g+'G':'',r.pot?'薬×'+r.pot:'',r.bomb?'爆弾×'+r.bomb:'',r.item?KIND[r.item.kind].n+'Lv'+r.item.lv:''].filter(Boolean).join('・');
+const rwText=r=>[r.g?r.g+'G':'',r.pot?'薬×'+r.pot:'',r.bomb?'爆弾×'+r.bomb:'',r.item?KIND[r.item.kind].n+'Lv'+r.item.lv:'',r.m?Object.keys(r.m).map(k=>MAT[k].n+'×'+r.m[k]).join(' '):'',r.mp?'最大魔力+'+r.mp:''].filter(Boolean).join('・');
 const qprog=a=>{const d=qdef(a.id);return Math.min(d.tg,d.abs?d.v():d.v(P.cnt)-a.base)};
-function questScreen(){let h='<h2>依頼人・金子</h2><h3>受注中</h3><div class="grid">';
+function questScreen(){let h='<h2>冒険者ギルド・金子</h2><h3>受注中</h3><div class="grid">';
  h+=P.quests.map(a=>{const d=qdef(a.id),p=qprog(a),ok=p>=d.tg;return`<div class="card"><b>${d.t}</b><small>${p}/${d.tg}　報酬: ${rwText(d.rw)}</small><button data-a="claim" data-v="${a.id}" ${ok?'class="gold"':'disabled'}>${ok?'報酬を受け取る':'進行中'}</button></div>`}).join('')||'<small class="muted">なし</small>';
- h+='</div><h3>依頼一覧</h3><div class="grid">'+QUESTS.filter(q=>!P.quests.some(a=>a.id===q.id)).map(q=>`<div class="card"><b>${q.t}</b><small>報酬: ${rwText(q.rw)}</small><button data-a="accept" data-v="${q.id}" ${P.quests.length>=4?'disabled':''}>受ける</button></div>`).join('')+'</div>';
- return h+`<div class="row" style="margin-top:12px"><span class="muted sp">受注は4件まで</span><button class="gold" data-a="close">閉じる</button></div>`}
-ACT.accept=v=>{const d=qdef(v);if(!d||P.quests.length>=4)return;P.quests.push({id:v,base:d.abs?0:d.v(P.cnt)});saveGame()};
-ACT.claim=v=>{const a=P.quests.find(x=>x.id===v),d=qdef(v);if(!a||qprog(a)<d.tg)return;P.quests=P.quests.filter(x=>x!==a);const r=d.rw;if(r.g)P.gold+=r.g;if(r.pot)P.potions+=r.pot;if(r.bomb)P.bombs+=r.bomb;if(r.item)giveItem({...r.item},true);saveGame();toast('依頼達成!');sfx('lvl')};
+ h+='</div><h3>依頼一覧</h3><div class="grid">'+QUESTS.filter(q=>!P.quests.some(a=>a.id===q.id)&&questAvail(q)&&!(q.main&&P.flags['qd_'+q.id])).sort((a,b)=>(b.main|0)-(a.main|0)).map(q=>`<div class="card"><b>${q.t}</b><small>報酬: ${rwText(q.rw)}</small><button data-a="accept" data-v="${q.id}" ${P.quests.length>=6?'disabled':''}>受ける</button></div>`).join('')+'</div>';
+ return h+`<div class="row" style="margin-top:12px"><span class="muted sp">受注は6件まで</span><button class="gold" data-a="close">閉じる</button></div>`}
+ACT.accept=v=>{const d=qdef(v);if(!d||P.quests.length>=6)return;P.quests.push({id:v,base:d.abs?0:d.v(P.cnt)});saveGame();checkQuestToast()};
+ACT.claim=v=>{const a=P.quests.find(x=>x.id===v),d=qdef(v);if(!a||qprog(a)<d.tg)return;P.quests=P.quests.filter(x=>x!==a);const r=d.rw;if(r.g)P.gold+=r.g;if(r.pot)P.potions+=r.pot;if(r.bomb)P.bombs+=r.bomb;if(r.item)giveItem({...r.item},true);if(r.m)for(const k in r.m)addMat(k,r.m[k],true);if(r.mp){P.mpBonus=(P.mpBonus||0)+r.mp}P.flags['qd_'+v]=1;saveGame();toast('クエスト達成!');sfx('lvl')};
 
 /* ---------- 転送・門 ---------- */
 function portalMenu(){const mx=Math.max(1,P.deepest);let h='<h2>転送陣</h2><p class="muted">到達済みの階へ飛べます。階層の地形は全員共通ですが、敵と宝はあなたの端末ごとです。</p><div class="grid">';
@@ -1017,7 +1052,7 @@ function tickAuto(dt){if(!path||!path.length||dialogOpen||modalOpen)return;autoT
  if(!path||!path.length){path=null;if(autoNpc&&Math.max(Math.abs(autoNpc.x-P.x),Math.abs(autoNpc.y-P.y))<=1){const n=autoNpc;autoNpc=null;talkTo(n)}}}
 
 /* ---------- 起動 ---------- */
-function boot(){const had=loadSave();P.look=Object.assign(defaultP().look,P.look);P.cnt=Object.assign(defaultP().cnt,P.cnt);P.cnt.byType=P.cnt.byType||{};
+function boot(){const had=loadSave();P.look=Object.assign(defaultP().look,P.look);P.mats=P.mats||{};P.spells=P.spells||[];if(P.mp==null)P.mp=12;P.cnt=Object.assign(defaultP().cnt,P.cnt);P.cnt.byType=P.cnt.byType||{};
  while(P.equip.length<6)P.equip.push(null);try{localStorage.setItem('nandemo-name',P.name)}catch(x){}enterFloor(0);chatSys('駒の迷宮へようこそ');
  if(!P.flags.met)setTimeout(()=>talkTo(G.npcs[0]),500);
  requestAnimationFrame(render);netBoot();
@@ -1026,6 +1061,209 @@ function boot(){const had=loadSave();P.look=Object.assign(defaultP().look,P.look
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault());
 const _vr=()=>{if(window.visualViewport&&window.visualViewport.scale>1.01){document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'}};if(window.visualViewport)visualViewport.addEventListener('resize',_vr);
+</script>
+<script>
+'use strict';
+/* ===== RPG拡張: 素材・クラフト・魔術台・遺物・クエスト ===== */
+const MAT={wood:{n:'木片',c:'#b98a52',t:1,a:{spd:1,hp:3}},iron:{n:'鉄',c:'#9aa4b2',t:1,a:{atk:2,def:1}},silver:{n:'銀鉱',c:'#dfe6ee',t:2,a:{atk:2,spd:1}},gold:{n:'金鉱',c:'#e8c14a',t:3,a:{hp:10,def:2}},mana:{n:'魔石',c:'#8a7cff',t:3,a:{mp:8,atk:1}},scale:{n:'竜鱗',c:'#d9503f',t:4,a:{atk:3,def:3}},rainbow:{n:'虹晶',c:'#ff9ae8',t:5,a:{atk:4,def:4,spd:2,hp:10,mp:10}}};
+const MATK=Object.keys(MAT);
+const matN=(k,n)=>`<span style="color:${MAT[k].c}">${MAT[k].n}×${n}</span>`;
+const costText=c=>Object.keys(c).map(k=>matN(k,c[k])).join(' ');
+const has=c=>Object.keys(c).every(k=>(P.mats[k]||0)>=c[k]);
+const pay=c=>{for(const k in c)P.mats[k]-=c[k]};
+function addMat(k,n,quiet){if(!n)return;P.mats[k]=(P.mats[k]||0)+n;P.cnt.mats=(P.cnt.mats||0)+n;if(!quiet)addFloat(P.x,P.y-1.6,'+'+MAT[k].n+n,MAT[k].c)}
+/* 武具KIND */
+Object.assign(KIND,{'刀':{n:'刀',atk:5,d:'攻+5',price:120,wpn:1},'槍':{n:'槍',atk:3,orth:2,d:'攻+3・縦横2',price:140,wpn:1},'盾':{n:'大盾',def:4,d:'防+4',price:120,wpn:1},'鎧':{n:'鎧',def:2,hp:14,d:'防+2・体+14',price:150,wpn:1},'弓':{n:'長弓',atk:3,spd:1,d:'攻+3・速+1',price:130,wpn:1},'杖':{n:'魔杖',atk:1,mp:12,d:'魔力+12',price:150,wpn:1}});
+const WPNK=['刀','槍','盾','鎧','弓','杖'];
+const RECIPE={'歩':{wood:3},'香':{wood:3,iron:2},'桂':{wood:3,iron:3},'銀':{iron:4,silver:2},'金':{iron:4,gold:2},'角':{iron:5,silver:3,mana:1},'飛':{iron:5,gold:3,mana:1}};
+const GRADE=[null,{},{silver:2},{gold:3},{mana:4,scale:1},{rainbow:2,scale:2}];
+const WBASE={'刀':{iron:4,wood:1},'槍':{iron:3,wood:3},'盾':{iron:5},'鎧':{iron:6,wood:2},'弓':{wood:5,iron:1},'杖':{wood:3,mana:2}};
+const sumC=(...a)=>{const o={};for(const c of a)for(const k in c)o[k]=(o[k]||0)+c[k];return o};
+/* ---- 魔力・遺物ステータス ---- */
+function relicStats(){const o={atk:0,def:0,spd:0,hp:0,mp:0};for(const r of (P.run&&P.run.relics)||[]){const d=RELIC[r];if(d&&d.st)for(const k in d.st)o[k]+=d.st[k]}return o}
+const maxMp=()=>Math.max(4,10+P.lv*2+(P.mpBonus||0)+st().mp);
+const RELIC={
+ iron:{n:'鉄の意志',d:'防+3',st:{def:3}},wind:{n:'疾風の靴',d:'速+3',st:{spd:3}},blood:{n:'血の契約',d:'攻+5・体-8',st:{atk:5,hp:-8}},well:{n:'魔力の泉',d:'魔力+15・毎ターン魔力+1',st:{mp:15}},
+ glut:{n:'大食い',d:'撃破で体力3回復'},greed:{n:'金の亡者',d:'撃破ゴールド+60%'},boom:{n:'爆裂の因果',d:'撃破で隣接敵に5ダメージ'},lucky:{n:'幸運の鈴',d:'素材ドロップが倍'},guard:{n:'守りの護符',d:'各階で最初の被弾を無効'},thorn:{n:'棘の鎧',d:'被弾時に隣接敵へ4反撃'},siphon:{n:'吸魔の指輪',d:'撃破で魔力+3'},phoenix:{n:'不死鳥の羽',d:'倒れても一度だけ体力半分で復活'}};
+const hasR=k=>!!(P.run&&P.run.relics.includes(k));
+/* ---- 既存関数の差し替え ---- */
+const _kill=killEnemy;killEnemy=function(e){const b=EN[e.type],g0=P.gold;_kill(e);
+ if(hasR('greed')&&!P.run.inKill){P.gold+=Math.round((P.gold-g0)*.6)}
+ matDrop(e,b);if(hasR('glut'))P.hp=Math.min(st().maxhp,P.hp+3);if(hasR('siphon'))P.mp=Math.min(maxMp(),P.mp+3);
+ if(hasR('boom'))for(const o of G.ents.slice())if(!o.dead&&Math.abs(o.x-e.x)<=1&&Math.abs(o.y-e.y)<=1)hitEnemy(o,5);
+ if(!SP.busy)runTrig('kill');
+ if(COMP.includes(e.type)){P.cnt.comp=(P.cnt.comp||0)+1}checkQuestToast()};
+function matDrop(e,b){const f=G.floor||1;let n=Math.random()<.5?1:0;if(b.boss)n=3+(Math.random()*3|0);else if(Math.random()<.2)n=2;if(!n)return;if(hasR('lucky'))n*=2;
+ const pool=['wood','iron'];if(f>=3)pool.push('silver');if(f>=5)pool.push('gold','mana');if(f>=8||b.boss)pool.push('scale');if(b.boss){pool.push('mana','mana','scale');if(f>=9&&Math.random()<.3)pool.push('rainbow')}
+ for(let i=0;i<n;i++)addMat(pool[Math.random()*pool.length|0],1+(Math.random()<.3?1:0),i>0)}
+const _chest=openChest;openChest=function(c){_chest(c);const r=mulberry(c.seed+7),n=2+(r()*3|0)+(c.rich?3:0),f=G.floor||1;for(let i=0;i<n;i++){const t=f<3?['wood','iron']:f<6?['wood','iron','silver']:f<9?['iron','silver','gold','mana']:['silver','gold','mana','scale'];addMat(t[r()*t.length|0],1+(r()<.4?1:0),true)}if(c.rich&&f>=6)addMat('rainbow',1,true);if(hasR('lucky'))addMat('iron',2,true);msg('素材を入手した');checkQuestToast()};
+const _hurt=hurtPlayer;hurtPlayer=function(dmg,src){if(P.run&&hasR('guard')&&!P.run.gu){P.run.gu=1;addFloat(P.x,P.y-1,'護符','#9fe8ff');return 0}
+ const r=_hurt(dmg,src);if(r>0){if(hasR('thorn'))for(const o of G.ents.slice())if(!o.dead&&Math.abs(o.x-P.x)<=1&&Math.abs(o.y-P.y)<=1)hitEnemy(o,4);if(!SP.busy&&P.hp>0){runTrig('hurt');if(P.hp<st().maxhp*.3)runTrig('low')}}
+ if(P.hp<=0&&hasR('phoenix')&&!P.run.ph){P.run.ph=1;P.hp=Math.ceil(st().maxhp/2);toast('不死鳥の羽が燃え尽きた',2000);burst(P.x,P.y,'#ffb04a',30,4)}return r};
+const _endTurn=endTurn;endTurn=function(fm){_endTurn(fm);if(P.hp<=0)return;P.tn=(P.tn||0)+1;const mm=maxMp();if(!G.lobby&&(P.tn%(hasR('well')?1:2)===0)&&P.mp<mm)P.mp++;if(P.mp>mm)P.mp=mm;
+ for(const k of ['atk','def','spd'])if(P.buf&&P.buf[k]){if(--P.buf[k].t<=0)delete P.buf[k]}if(P.shd&&--P.shd.t<=0)P.shd=null;
+ if(!G.lobby&&!SP.busy)runTrig('turn');refreshHud()};
+const _step=stepTo;stepTo=function(x,y){const dx=Math.sign(x-P.x),dy=Math.sign(y-P.y);if(dx||dy)P.face=[dx,dy];return _step(x,y)};
+const _eq=eq;eq=function(){const a=_eq();a.mp=a.mp||0;for(const it of P.equip)if(it){a.mp+=itemEff(it).mp||0}const R=relicStats();for(const k in R)a[k]=(a[k]||0)+R[k];if(P.buf)for(const k in P.buf)a[k]+=P.buf[k].v;return a};
+const _st=st;st=function(){const s=_st(),a=eq();s.mp=a.mp;return s};
+const _gf=genFloor;let FREQ=false;genFloor=function(f){if(FREQ){FREQ=false;return genField(f)}return _gf(f)};
+function enterField(){const lv=clamp(Math.ceil(P.lv/2),1,20),d=P.deepest;FREQ=true;enterFloor(lv,'down');P.deepest=d;toast('フィールド（敵Lv目安 '+lv+'）',1800);msg('探索・素材採取・狩り。南の出口で街へ戻れる')}
+const _enter=enterFloor;enterFloor=function(f,from){if(f===0){P.run=null;P.mp=maxMp()}else if(!P.run)P.run={relics:[],offered:0,inKill:0};if(P.run)P.run.gu=0;P.shd=null;_enter(f,from);if(f>0)setTimeout(relicOffer,700)};
+/* ---- 魔法 (魔術台でプログラム) ---- */
+const SP={busy:false};
+const AREAS=[['ring','周囲'],['line','前方直線'],['cross','十字'],['diag','斜め'],['near','最寄り1体'],['all','視界全体']];
+const ELEMS=[['none','無'],['fire','炎(火傷)'],['ice','氷(足止め)'],['thunder','雷(連鎖)']];
+const TRIGS=[['manual','手動で使う'],['turn','Nターンごとに自動'],['kill','敵を倒すたび'],['hurt','被弾するたび'],['low','体力30%未満で']];
+const CONDS=[['hp50','体力50%未満'],['hp25','体力25%未満'],['adj','敵が隣接'],['mp50','魔力が半分以上'],['see','敵が視界内']];
+const cells=(a,r)=>a==='ring'?Math.pow(2*r+1,2)-1:a==='line'?r:a==='cross'||a==='diag'?4*r:a==='near'?1+r:40;
+const OPS={
+ dmg:{n:'ダメージ',f:[{k:'amt',l:'威力',d:6},{k:'area',l:'範囲',o:AREAS,d:'ring'},{k:'r',l:'半径/距離',d:1},{k:'el',l:'属性',o:ELEMS,d:'none'}],cost:s=>Math.ceil(s.amt*Math.sqrt(cells(s.area,s.r))/2*({none:1,fire:1.3,ice:1.3,thunder:1.5}[s.el]||1))},
+ drain:{n:'吸収(最寄り)',f:[{k:'amt',l:'威力',d:6}],cost:s=>Math.ceil(s.amt*1.6)},
+ heal:{n:'回復',f:[{k:'amt',l:'回復量',d:10}],cost:s=>Math.ceil(s.amt*1.2)},
+ shield:{n:'防壁',f:[{k:'amt',l:'吸収量',d:8},{k:'t',l:'ターン',d:5}],cost:s=>Math.ceil(s.amt*(.5+s.t*.15))},
+ buff:{n:'強化',f:[{k:'stat',l:'能力',o:[['atk','攻撃'],['def','防御'],['spd','速度']],d:'atk'},{k:'amt',l:'上昇値',d:3},{k:'t',l:'ターン',d:6}],cost:s=>Math.ceil(s.amt*s.t*(s.stat==='spd'?3:2)*.6)},
+ push:{n:'吹き飛ばし',f:[{k:'d',l:'距離',d:3}],cost:s=>3*s.d+2},
+ pull:{n:'引き寄せ',f:[{k:'r',l:'半径',d:4}],cost:s=>4*s.r},
+ tele:{n:'瞬間移動',f:[{k:'m',l:'方式',o:[['rand','ランダム'],['fwd','前方']],d:'fwd'},{k:'r',l:'距離',d:4}],cost:s=>3+2*s.r},
+ stun:{n:'足止め',f:[{k:'r',l:'半径',d:2},{k:'t',l:'ターン',d:2}],cost:s=>s.r*s.t*2+2},
+ reveal:{n:'探知(隠し通路)',f:[{k:'r',l:'半径',d:4}],cost:s=>2+s.r*2},
+ haste:{n:'加速(敵の行動を飛ばす)',f:[{k:'n',l:'回数',d:1}],cost:s=>6*s.n},
+ rep:{n:'繰り返し(次のk手順をn回)',f:[{k:'n',l:'回数',d:2},{k:'k',l:'対象手順数',d:1}],cost:()=>0},
+ cond:{n:'条件(満たさなければ次のk手順を飛ばす)',f:[{k:'c',l:'条件',o:CONDS,d:'hp50'},{k:'k',l:'対象手順数',d:1}],cost:()=>1}};
+const defStep=op=>{const s={op};for(const f of OPS[op].f)s[f.k]=f.d;return s};
+function spCost(sp){const S=sp.steps;let tot=0;
+ const run=(i,end,mul)=>{let c=0;while(i<end){const s=S[i],d=OPS[s.op];if(s.op==='rep'){const k=Math.min(s.k|0,end-i-1);c+=run(i+1,i+1+k,mul*Math.max(1,s.n|0));i+=1+k;continue}c+=Math.max(0,d.cost(s))*mul;if(s.op==='cond'){/* 通常通り加算 */}i++}return c};
+ tot=run(0,S.length,1);return Math.min(9999,Math.ceil(tot))}
+const nearList=()=>G.ents.filter(e=>!e.dead&&G.V[idx(e.x,e.y)]).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y));
+function targets(area,r){const L=nearList();if(area==='all')return L;if(area==='near')return L.slice(0,1);const out=[];
+ if(area==='ring'){return L.filter(e=>Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))<=r)}
+ const dirs=area==='line'?[P.face||[0,1]]:area==='cross'?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,1],[1,-1],[-1,1],[-1,-1]];
+ for(const [dx,dy] of dirs)for(let k=1;k<=r;k++){const x=P.x+dx*k,y=P.y+dy*k;if(!walk(x,y)&&!enemyAt(x,y))break;const e=enemyAt(x,y);if(e&&!out.includes(e))out.push(e)}return out}
+function condOk(c){const mx=st().maxhp;return c==='hp50'?P.hp<mx*.5:c==='hp25'?P.hp<mx*.25:c==='adj'?G.ents.some(e=>!e.dead&&Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))<=1):c==='mp50'?P.mp>=maxMp()/2:G.ents.some(e=>!e.dead&&G.V[idx(e.x,e.y)])}
+function exec(S,i,end){while(i<end&&P.hp>0){const s=S[i],o=s.op;
+ if(o==='rep'){const k=Math.min(s.k|0,end-i-1),n=Math.min(9,Math.max(1,s.n|0));for(let j=0;j<n;j++)exec(S,i+1,i+1+k);i+=1+k;continue}
+ if(o==='cond'){const k=Math.min(s.k|0,end-i-1);if(!condOk(s.c)){i+=1+k;continue}i++;continue}
+ if(o==='dmg'){const T=targets(s.area,Math.max(1,s.r|0));for(const e of T){if(e.dead)continue;hitEnemy(e,Math.max(1,s.amt|0));burst(e.x,e.y,s.el==='fire'?'#ff7a3a':s.el==='ice'?'#8ad8ff':s.el==='thunder'?'#ffe45a':'#d8c0ff',10,3);
+   if(!e.dead){if(s.el==='fire')e.burn=3;if(s.el==='ice')e.stun=Math.max(e.stun||0,1);if(s.el==='thunder'){const o2=G.ents.filter(q=>!q.dead&&q!==e&&Math.hypot(q.x-e.x,q.y-e.y)<=3).slice(0,2);for(const q of o2)hitEnemy(q,Math.ceil(s.amt/2))}}}}
+ else if(o==='drain'){const e=nearList()[0];if(e){hitEnemy(e,s.amt|0);P.hp=Math.min(st().maxhp,P.hp+Math.ceil(s.amt/2));addFloat(P.x,P.y-1.2,'+'+Math.ceil(s.amt/2),'#8ae88a')}}
+ else if(o==='heal'){const h=Math.min(st().maxhp-P.hp,s.amt|0);P.hp+=h;addFloat(P.x,P.y-1,'+'+h,'#8ae88a');burst(P.x,P.y,'#8ae88a',12,3)}
+ else if(o==='shield'){P.shd={v:s.amt|0,t:s.t|0};addFloat(P.x,P.y-1,'防壁','#9fe8ff')}
+ else if(o==='buff'){P.buf=P.buf||{};P.buf[s.stat]={v:s.amt|0,t:s.t|0};addFloat(P.x,P.y-1,'強化','#ffe27a')}
+ else if(o==='push'){for(const e of G.ents){if(e.dead||Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))>1)continue;const dx=Math.sign(e.x-P.x),dy=Math.sign(e.y-P.y);for(let k=0;k<(s.d|0);k++){const x=e.x+dx,y=e.y+dy;if(!walk(x,y)||enemyAt(x,y)||(x===P.x&&y===P.y))break;e.x=x;e.y=y}e.dx=e.x;e.dy=e.y}}
+ else if(o==='pull'){for(const e of nearList()){if(Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))>(s.r|0))continue;for(let k=0;k<8;k++){const dx=Math.sign(P.x-e.x),dy=Math.sign(P.y-e.y),x=e.x+dx,y=e.y+dy;if(Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<1||!walk(x,y)||enemyAt(x,y))break;e.x=x;e.y=y}e.dx=e.x;e.dy=e.y}}
+ else if(o==='tele'){const r=Math.max(1,s.r|0);let best=null;if(s.m==='fwd'){const f=P.face||[0,1];for(let k=r;k>=1;k--){const x=P.x+f[0]*k,y=P.y+f[1]*k;if(walk(x,y)&&!enemyAt(x,y)){best=[x,y];break}}}else{for(let t=0;t<40&&!best;t++){const x=P.x+((Math.random()*(2*r+1))|0)-r,y=P.y+((Math.random()*(2*r+1))|0)-r;if(walk(x,y)&&!enemyAt(x,y)&&!npcAt(x,y))best=[x,y]}}
+   if(best){burst(P.x,P.y,'#c9a0ff',14,3);P.x=best[0];P.y=best[1];P.dx=P.x;P.dy=P.y;burst(P.x,P.y,'#c9a0ff',14,3);updateFov()}}
+ else if(o==='stun'){for(const e of nearList())if(Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))<=(s.r|0))e.stun=Math.max(e.stun||0,s.t|0)}
+ else if(o==='reveal'){revealNear(Math.max(1,s.r|0),1,true)}
+ else if(o==='haste'){P.haste=(P.haste||0)+(s.n|0)}
+ i++}}
+function castSpell(sp,auto){if(P.hp<=0||SP.busy)return false;const c=spCost(sp);if(c>P.mp){if(!auto)msg('魔力が足りない（必要 '+c+' / 現在 '+P.mp+'）');return false}
+ if(G.lobby&&!auto){msg('広場では魔法を使えない');return false}
+ SP.busy=true;P.mp-=c;addFloat(P.x,P.y-1.8,sp.name,'#c9a0ff');sfx('lvl');try{exec(sp.steps,0,sp.steps.length)}finally{SP.busy=false}
+ P.cnt.casts=(P.cnt.casts||0)+1;saveGame();checkQuestToast();return true}
+function runTrig(t){if(!P.spells||G.lobby)return;for(const sp of P.spells){if(sp.trig.t!==t)continue;if(t==='turn'&&((P.tn||0)%Math.max(1,sp.trig.n|0))!==0)continue;if(t==='low'&&(P.lowCd||0)>(P.tn||0))continue;if(t==='low')P.lowCd=(P.tn||0)+10;castSpell(sp,true)}}
+/* 被弾時の防壁 */
+const _calc=calcDmg;
+const _hurt2=hurtPlayer;hurtPlayer=function(dmg,src){if(P.shd&&P.shd.v>0&&dmg>0){const a=Math.min(P.shd.v,dmg);P.shd.v-=a;dmg-=a;addFloat(P.x,P.y-1.4,'吸収'+a,'#9fe8ff');if(dmg<=0)return 0}return _hurt2(dmg,src)};
+/* ---- 魔術台UI ---- */
+const SPTPL=[
+ {name:'火球',trig:{t:'manual',n:1},steps:[{...defStep('dmg'),amt:7,area:'near',r:1,el:'fire'}]},
+ {name:'雷鳴',trig:{t:'manual',n:1},steps:[{...defStep('dmg'),amt:5,area:'all',r:1,el:'thunder'}]},
+ {name:'癒しの光',trig:{t:'manual',n:1},steps:[{...defStep('heal'),amt:12}]},
+ {name:'爆風',trig:{t:'manual',n:1},steps:[{...defStep('dmg'),amt:6,area:'ring',r:1,el:'none'},{...defStep('push'),d:3}]},
+ {name:'自動治癒',trig:{t:'low',n:1},steps:[{...defStep('cond'),c:'hp25',k:1},{...defStep('heal'),amt:15}]},
+ {name:'撃破の連鎖',trig:{t:'kill',n:1},steps:[{...defStep('dmg'),amt:4,area:'ring',r:2,el:'none'}]}];
+let spSel=0;const SPMAX=()=>5+Math.floor(P.lv/5);
+function mageScreen(){P.spells=P.spells||[];let h=`<h2>魔術台　<span class="muted">魔力 ${P.mp}/${maxMp()}</span></h2><p class="muted">魔法は「手順(効果)」を並べて自由にプログラムできます。効果ごとに数値を自由に決められ、強いほど魔力を消費します（総コストが現在の最大魔力を超える魔法は撃てません）。<br>トリガー: 手動／Nターンごと／撃破時／被弾時／体力低下時。繰り返し・条件も使えます。</p>`;
+ h+=`<div class="tabs">${P.spells.map((s,i)=>`<button class="${i===spSel?'on':''}" data-a="spsel" data-v="${i}">${esc(s.name)}</button>`).join('')}${P.spells.length<SPMAX()?'<button data-a="spnew">＋新規</button>':''}</div>`;
+ if(!P.spells.length)h+=`<h3>テンプレートから作る</h3><div class="row">${SPTPL.map((t,i)=>`<button data-a="sptpl" data-v="${i}">${t.name}</button>`).join('')}</div>`;
+ const sp=P.spells[spSel];if(sp){const c=spCost(sp);
+  h+=`<div class="card"><div class="row"><label>名前 <input data-sp="name" value="${esc(sp.name)}" maxlength="12" style="width:9em"></label><label>トリガー <select data-sp="trig">${TRIGS.map(([k,l])=>`<option value="${k}" ${sp.trig.t===k?'selected':''}>${l}</option>`).join('')}</select></label>${sp.trig.t==='turn'?`<label>N= <input data-sp="trign" type="number" min="1" max="99" value="${sp.trig.n}" style="width:4em"></label>`:''}</div>
+  <div style="margin:6px 0"><b>総コスト: <span style="color:${c>maxMp()?'#ff7a6a':'#9fe8a0'}">${c} 魔力</span></b> <small class="muted">(最大魔力 ${maxMp()})</small></div>`;
+  sp.steps.forEach((s,i)=>{const d=OPS[s.op];h+=`<div class="card" style="margin:4px 0"><div class="row"><b>${i+1}. ${d.n}</b><span class="sp"></span><small class="muted">${d.cost(s)}魔力</small><button data-a="spup" data-v="${i}">↑</button><button data-a="spdel" data-v="${i}">削除</button></div><div class="row">${d.f.map(f=>f.o?`<label>${f.l} <select data-sp="step" data-i="${i}" data-k="${f.k}">${f.o.map(([k,l])=>`<option value="${k}" ${s[f.k]===k?'selected':''}>${l}</option>`).join('')}</select></label>`:`<label>${f.l} <input data-sp="step" data-i="${i}" data-k="${f.k}" type="number" min="0" max="999" value="${s[f.k]}" style="width:4.5em"></label>`).join('')}</div></div>`});
+  h+=`<div class="row" style="margin-top:6px"><select id="spop">${Object.keys(OPS).map(k=>`<option value="${k}">${OPS[k].n}</option>`).join('')}</select><button data-a="spadd">＋手順を追加</button><button data-a="spcast" class="gold" ${G.lobby?'disabled':''}>試し撃ち</button><button data-a="spdelall">この魔法を削除</button></div>
+  <div class="row" style="margin-top:6px"><small class="muted">テンプレート:</small>${SPTPL.map((t,i)=>`<button data-a="sptpl" data-v="${i}">${t.name}</button>`).join('')}</div>`}
+ return h+`<div class="row" style="margin-top:12px"><span class="muted sp">魔法 ${P.spells.length}/${SPMAX()}（Lv5ごとに+1）</span><button class="gold" data-a="close">閉じる</button></div>`}
+ACT.spsel=v=>{spSel=+v};ACT.spnew=()=>{P.spells.push({name:'魔法'+(P.spells.length+1),trig:{t:'manual',n:1},steps:[defStep('dmg')]});spSel=P.spells.length-1;P.cnt.spellsMade=(P.cnt.spellsMade||0)+1;saveGame()};
+ACT.sptpl=v=>{const t=JSON.parse(JSON.stringify(SPTPL[+v]));if(P.spells.length<SPMAX()){P.spells.push(t);spSel=P.spells.length-1}else if(P.spells[spSel])P.spells[spSel]=t;P.cnt.spellsMade=(P.cnt.spellsMade||0)+1;saveGame()};
+ACT.spadd=()=>{const sp=P.spells[spSel];if(sp&&sp.steps.length<14){sp.steps.push(defStep(($('spop')||{}).value||'dmg'));saveGame()}};
+ACT.spdel=v=>{const sp=P.spells[spSel];if(sp){sp.steps.splice(+v,1);saveGame()}};
+ACT.spup=v=>{const sp=P.spells[spSel],i=+v;if(sp&&i>0){[sp.steps[i-1],sp.steps[i]]=[sp.steps[i],sp.steps[i-1]];saveGame()}};
+ACT.spdelall=()=>{if(P.spells[spSel]&&confirm('この魔法を削除しますか？')){P.spells.splice(spSel,1);spSel=0;saveGame()}};
+ACT.spcast=()=>{const sp=P.spells[spSel];if(sp){closeModal();castSpell(sp);endTurn(false)}return false};
+$('mbody').addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('[data-sp]');if(!el||!P.spells)return;const sp=P.spells[spSel];if(!sp)return;const k=el.dataset.sp;
+ if(k==='name')sp.name=el.value.slice(0,12)||'魔法';else if(k==='trig')sp.trig.t=el.value;else if(k==='trign')sp.trig.n=Math.max(1,Math.min(99,+el.value||1));
+ else if(k==='step'){const s=sp.steps[+el.dataset.i],f=OPS[s.op].f.find(f=>f.k===el.dataset.k);s[el.dataset.k]=f.o?el.value:Math.max(0,Math.min(999,Math.floor(+el.value||0)))}
+ saveGame();if(SCR)rerender()});
+function magicTabHtml(){P.spells=P.spells||[];let h=`<div class="card"><b>魔力 ${P.mp}/${maxMp()}</b><small>魔術台(街)で魔法を作成。ターン経過で回復、街に戻ると全快。${P.shd?` 防壁${P.shd.v}`:''}</small></div><h3>魔法</h3><div class="grid">`;
+ h+=P.spells.map((s,i)=>{const c=spCost(s);return`<div class="card"><b>${esc(s.name)}</b><small>${TRIGS.find(t=>t[0]===s.trig.t)[1]}${s.trig.t==='turn'?`(${s.trig.n}T)`:''}・コスト${c}・${s.steps.length}手順</small>${s.trig.t==='manual'?`<button data-a="qcast" data-v="${i}" class="gold" ${c>P.mp||G.lobby?'disabled':''}>使う</button>`:'<small class="muted">自動発動</small>'}</div>`}).join('')||'<small class="muted">魔術台で作成してください</small>';return h+'</div>'}
+ACT.qcast=v=>{const sp=P.spells[+v];if(sp){closeModal();if(castSpell(sp))endTurn(false)}return false};
+/* ---- 工房 (クラフト/分解) ---- */
+let crTab='piece',crKind='歩',crGrade=1,crW='刀',crSel=['iron','wood',null];
+function craftScreen(){let h=`<h2>工房・素材から作る</h2><div class="card"><small>所持素材: ${MATK.map(k=>`${matN(k,P.mats[k]||0)}`).join('　')}</small></div>`+tabs(crTab,[['piece','駒を作る'],['wpn','武具を作る'],['dis','分解・整理']],'crtab');
+ if(crTab==='piece'){const c=sumC(RECIPE[crKind],...Array.from({length:crGrade},(_,i)=>GRADE[i+1]||{}));
+  h+=`<h3>種類</h3><div class="row">${BASEK.map(k=>`<button class="${k===crKind?'gold':''}" data-a="crkind" data-v="${k}">${k}</button>`).join('')}</div><h3>品質 (Lv)</h3><div class="row">${[1,2,3,4,5].map(g=>`<button class="${g===crGrade?'gold':''}" data-a="crgrade" data-v="${g}">Lv${g}</button>`).join('')}</div>`;
+  const it={kind:crKind,lv:crGrade};h+=`<div class="card" style="margin-top:8px"><b>${itemName(it)}</b><small>${itemDesc(it)}</small><small>必要: ${costText(c)}</small><button class="gold" data-a="crmake" ${has(c)?'':'disabled'}>作る</button></div>`}
+ else if(crTab==='wpn'){const base=WBASE[crW],chosen=crSel.filter(Boolean),c=sumC(base,...chosen.map(k=>({[k]:2})));const pv=wpnPreview();
+  h+=`<h3>武具の種類</h3><div class="row">${WPNK.map(k=>`<button class="${k===crW?'gold':''}" data-a="crw" data-v="${k}">${KIND[k].n}</button>`).join('')}</div><h3>素材スロット (各2個消費・効果が付与され、最高ランクで品質Lvが決まる)</h3>`;
+  h+=[0,1,2].map(i=>`<div class="row" style="margin:3px 0"><small>スロット${i+1}</small><select data-a="crslot" data-i="${i}"><option value="">なし</option>${MATK.map(k=>`<option value="${k}" ${crSel[i]===k?'selected':''}>${MAT[k].n}(所持${P.mats[k]||0})</option>`).join('')}</select></div>`).join('');
+  h+=`<div class="card"><b>${esc(pv.nm)} Lv${pv.lv}</b><small>${itemDesc(pv)}</small><small>必要: ${costText(c)}</small><button class="gold" data-a="crwmake" ${has(c)?'':'disabled'}>作る</button></div>`}
+ else{const d=dupList(),y=dupYield(d);
+  h+=`<h3>重複駒を一括分解</h3><div class="card"><small>同じ種類・同じLvの駒を1つだけ残し、余りを分解して素材にします（装備中の駒は残ります）。</small><b>対象 ${d.length}個</b><small>回収: ${costText(y)||'なし'}</small><button class="gold" data-a="dupall" ${d.length?'':'disabled'}>重複を一括分解</button></div>
+  <h3>Lv指定で一括分解（装備中を除く）</h3><div class="row">${[1,2,3].map(l=>{const n=P.bag.filter(it=>it.lv<=l).length;return`<button data-a="dislv" data-v="${l}" ${n?'':'disabled'}>Lv${l}以下 (${n})</button>`}).join('')}</div>
+  <h3>個別</h3><div class="grid">${P.bag.map(it=>itemCard(it,`<button data-a="disone" data-v="${it.id}">分解 → ${costText(disY(it))||'なし'}</button>`)).join('')||'<small class="muted">持ち物なし</small>'}</div>`}
+ return h+`<div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-a="close">閉じる</button></div>`}
+function wpnPreview(){const chosen=crSel.filter(Boolean),a={atk:0,def:0,spd:0,hp:0,mp:0};let lv=1;for(const k of chosen){for(const s in MAT[k].a)a[s]+=MAT[k].a[s];lv=Math.max(lv,MAT[k].t)}
+ const nm=(chosen[0]?MAT[chosen[chosen.length-1]].n+'の':'')+KIND[crW].n;const it={kind:crW,lv,aff:a,nm};const e=itemEff(it);return{...e,nm,lv}}
+ACT.crtab=v=>{crTab=v};ACT.crkind=v=>{crKind=v};ACT.crgrade=v=>{crGrade=+v};ACT.crw=v=>{crW=v};
+ACT.crslot=(v,el)=>{crSel[+el.dataset.i]=el.value||null};
+ACT.crmake=()=>{const c=sumC(RECIPE[crKind],...Array.from({length:crGrade},(_,i)=>GRADE[i+1]||{}));if(!has(c))return;pay(c);giveItem({kind:crKind,lv:crGrade},true);P.cnt.crafts=(P.cnt.crafts||0)+1;saveGame();sfx('lvl');toast('作成: '+itemName({kind:crKind,lv:crGrade}));checkQuestToast()};
+ACT.crwmake=()=>{const chosen=crSel.filter(Boolean),c=sumC(WBASE[crW],...chosen.map(k=>({[k]:2})));if(!has(c))return;pay(c);const a={atk:0,def:0,spd:0,hp:0,mp:0};let lv=1;for(const k of chosen){for(const s in MAT[k].a)a[s]+=MAT[k].a[s];lv=Math.max(lv,MAT[k].t)}
+ const it={kind:crW,lv,aff:a,nm:(chosen.length?MAT[chosen[chosen.length-1]].n+'の':'')+KIND[crW].n};giveItem(it,true);P.cnt.crafts=(P.cnt.crafts||0)+1;P.cnt.wcrafts=(P.cnt.wcrafts||0)+1;saveGame();sfx('lvl');toast('作成: '+itemName(it));checkQuestToast()};
+function disY(it){const b=RECIPE[it.kind]||WBASE[it.kind]||{wood:2},o={};for(const k in b){const n=Math.max(1,Math.floor(b[k]*.5));o[k]=n}for(let g=2;g<=it.lv;g++){const e=GRADE[g]||{};for(const k in e){o[k]=(o[k]||0)+Math.max(1,Math.floor(e[k]*.5))}}return o}
+const dupKey=it=>it.kind+'|'+it.lv+'|'+JSON.stringify(it.aff||0);
+function dupList(){const seen=new Set(P.equip.filter(Boolean).map(dupKey)),out=[];for(const it of P.bag){const k=dupKey(it);if(seen.has(k))out.push(it);else seen.add(k)}return out}
+const dupYield=L=>sumC(...L.map(disY));
+function disMany(L){if(!L.length)return;const y=dupYield(L);for(const k in y)addMat(k,y[k],true);const ids=new Set(L.map(i=>i.id));P.bag=P.bag.filter(i=>!ids.has(i.id));P.cnt.dis=(P.cnt.dis||0)+L.length;saveGame();sfx('get');toast(L.length+'個を分解 → '+Object.keys(y).map(k=>MAT[k].n+y[k]).join(' '),2400);checkQuestToast()}
+ACT.dupall=()=>{disMany(dupList())};ACT.dislv=v=>{disMany(P.bag.filter(it=>it.lv<=+v))};ACT.disone=v=>{disMany(P.bag.filter(i=>i.id===+v))};
+/* ---- 遺物 (ローグライク) ---- */
+function relicOffer(){if(!G||G.lobby||G.field||!P.run||modalOpen||dialogOpen)return;const f=G.floor;if(f<2||f%2===1||P.run.offered>=f)return;P.run.offered=f;
+ const have=P.run.relics,pool=Object.keys(RELIC).filter(k=>!have.includes(k)),pick=[];while(pick.length<3&&pool.length)pick.push(pool.splice(Math.random()*pool.length|0,1)[0]);if(!pick.length)return;
+ modal(`<h2>遺物を選ぶ</h2><p class="muted">地下${f}階。この探索の間だけ有効な遺物を1つ選べます（街に戻ると消えます）。</p><div class="grid">${pick.map(k=>`<div class="card"><b>${RELIC[k].n}</b><small>${RELIC[k].d}</small><button class="gold" data-a="relic" data-v="${k}">選ぶ</button></div>`).join('')}</div>`,'relic')}
+ACT.relic=k=>{if(!P.run||!RELIC[k])return false;P.run.relics.push(k);P.cnt.relics=(P.cnt.relics||0)+1;closeModal();toast('遺物: '+RELIC[k].n,1800);P.hp=Math.min(P.hp,st().maxhp);checkQuestToast();return false};
+const relicTabHtml=()=>P.run&&P.run.relics.length?`<div class="grid">${P.run.relics.map(k=>`<div class="card"><b>${RELIC[k].n}</b><small>${RELIC[k].d}</small></div>`).join('')}</div>`:'<small class="muted">遺物は2階・4階・6階…の到達ごとに選べます（街に戻ると失われる、探索ごとの強化）。</small>';
+/* ---- クエスト拡張 ---- */
+const COMP=['tokin','narikyo','narikei','narigin','ryuma','ryuo','guard','amazon'];
+const bt=(...ks)=>c=>ks.reduce((a,k)=>a+((c.byType||{})[k]||0),0);
+const MQ=[
+ {id:'m1',main:1,t:'【メイン1】歩兵を5体倒す',v:bt('pawn','cpawn'),tg:5,rw:{g:100,m:{wood:5}}},
+ {id:'m2',main:1,pre:'m1',t:'【メイン2】素材を10個集める（敵・宝箱から）',v:c=>c.mats||0,tg:10,rw:{g:150,m:{iron:5}}},
+ {id:'m3',main:1,pre:'m2',t:'【メイン3】工房で駒を1つ作る',v:c=>c.crafts||0,tg:1,rw:{g:200,m:{silver:3}}},
+ {id:'m4',main:1,pre:'m3',t:'【メイン4】魔術台で魔法を1つ作る',v:c=>c.spellsMade||0,tg:1,rw:{g:200,mp:6}},
+ {id:'m5',main:1,pre:'m4',t:'【メイン5】魔法を5回使う',v:c=>c.casts||0,tg:5,rw:{g:250,m:{mana:3}}},
+ {id:'m6',main:1,pre:'m5',t:'【メイン6】番人を1体倒す',v:c=>c.boss,tg:1,rw:{g:400,item:{kind:'金',lv:3},m:{scale:1}}},
+ {id:'m7',main:1,pre:'m6',t:'【メイン7】複合駒(と金・成駒・龍馬など)を5体倒す',v:c=>c.comp||0,tg:5,rw:{g:500,m:{scale:2}}},
+ {id:'m8',main:1,pre:'m7',t:'【メイン8】武具を1つ作る',v:c=>c.wcrafts||0,tg:1,rw:{g:400,mp:6,m:{mana:4}}},
+ {id:'m9',main:1,pre:'m8',t:'【メイン9】地下9階に到達する',abs:1,v:()=>P.deepest,tg:9,rw:{g:900,m:{rainbow:2},mp:8}},
+ {id:'m10',main:1,pre:'m9',t:'【最終】竜王を倒す',v:bt('boss3'),tg:1,rw:{g:3000,m:{rainbow:5,scale:5},mp:20,item:{kind:'龍',lv:5}}}];
+const SQ=[
+ {id:'s_mat',t:'素材を40個集める',v:c=>c.mats||0,tg:40,rw:{g:250,m:{silver:2}}},
+ {id:'s_craft',t:'駒・武具を5つ作る',v:c=>c.crafts||0,tg:5,rw:{g:300,m:{gold:2}}},
+ {id:'s_cast',t:'魔法を30回使う',v:c=>c.casts||0,tg:30,rw:{g:300,m:{mana:3}}},
+ {id:'s_comp',t:'複合駒を15体倒す',v:c=>c.comp||0,tg:15,rw:{g:600,m:{scale:2}}},
+ {id:'s_dis',t:'駒を10個分解する',v:c=>c.dis||0,tg:10,rw:{g:200,m:{iron:6}}},
+ {id:'s_relic',t:'遺物を5個選ぶ',v:c=>c.relics||0,tg:5,rw:{g:350,m:{mana:2}}},
+ {id:'s_d12',t:'地下12階に到達する',abs:1,v:()=>P.deepest,tg:12,rw:{g:1500,m:{rainbow:3}}},
+ {id:'s_ryu',t:'龍王(敵)を3体倒す',v:bt('ryuo'),tg:3,rw:{g:700,item:{kind:'飛',lv:4}}}];
+QUESTS.push(...MQ,...SQ);
+const questAvail=q=>!q.pre||P.flags['qd_'+q.pre];
+function checkQuestToast(){if(!P||!P.quests)return;for(const a of P.quests){const d=qdef(a.id);if(!d||a.done)continue;if(qprog(a)>=d.tg){a.done=1;toast('クエスト達成: '+d.t.replace(/【.*?】/,''),2600);sfx('lvl')}}}
+function questLogHtml(){let h='<div class="grid">'+P.quests.map(a=>{const d=qdef(a.id),p=qprog(a);return`<div class="card"><b>${d.t}</b><small>${p}/${d.tg}　報酬: ${rwText(d.rw)}</small></div>`}).join('')+'</div>';return P.quests.length?h:'<small class="muted">受注中のクエストはありません（街のギルドで受注）</small>'}
+const _refresh=refreshHud;refreshHud=function(){_refresh();if(!P||!G)return;const s=st(),mm=maxMp(),q=P.quests&&P.quests[0],d=q&&qdef(q.id);
+ $('stat').innerHTML+=`<div id="mpbar" style="height:6px;background:#1b2240;border-radius:3px;overflow:hidden;margin:2px 0"><i style="display:block;height:100%;width:${clamp(P.mp/mm*100,0,100)}%;background:linear-gradient(90deg,#6a7cff,#b49cff)"></i></div><small>魔力 ${P.mp}/${mm}${P.shd?'　防壁'+P.shd.v:''}${P.run&&P.run.relics.length?'　遺物'+P.run.relics.length:''}</small>${d?`<br><small style="color:#ffd9a0">📜 ${d.t.replace(/【.*?】/,'').slice(0,18)} ${qprog(q)}/${d.tg}</small>`:''}`;
+ if($('bmagic')){const n=(P.spells||[]).filter(s=>s.trig.t==='manual').length;$('bmagic').textContent='魔法'+(n?'×'+n:'')}};
+/* 魔法ボタン */
+(function(){const b=document.createElement('button');b.id='bmagic';b.textContent='魔法';b.style.cssText='';const ref=$('bpot');if(ref&&ref.parentNode)ref.parentNode.insertBefore(b,ref);b.onclick=()=>{if(dialogOpen||modalOpen)return;menuTab='magic';screen(menuScreen,'menu')}})();
 </script>
 <script>
 /* ================= 通信: 共通公開ロビー(LobbyNet)のアダプタ =================
