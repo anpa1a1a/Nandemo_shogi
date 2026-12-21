@@ -69,7 +69,7 @@ input[type=text]{font:inherit;background:#0e141d;color:#fff;border:1px solid #5b
 const HUB='nandemo-shogi-public-lobby-v2',PEERJS='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 const L=window.LobbyNet={id:null,hub:false,on:false,status:'未接続',others:{},rooms:new Map(),chat:[],mine:new Map(),me:{name:'プレイヤー',where:'shogi',floor:0,x:0,y:0,look:null},onchange:null,onmsg:null,onchat:null,onpresence:null};
 let peer=null,hubConn=null,conns=new Map(),retryT=0,started=false,lastPos=0;
-const ALLOW=['pos','chat','room','roomdel','gift','hit','kill'];
+const ALLOW=['pos','chat','room','roomdel','gift','hit','kill','ptinv','ptres','ptroster','ptleave','ptxp','ptchat','mgift'];
 const fire=()=>{try{L.onchange&&L.onchange()}catch(e){}};
 const setSt=t=>{L.status=t;fire()};
 const txt=(v,n)=>String(v==null?'':v).slice(0,n);
@@ -1030,6 +1030,7 @@ cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch0=0});
 cv.addEventListener('wheel',e=>{e.preventDefault();view.zoom=clamp(view.zoom*(e.deltaY<0?1.1:1/1.1),.55,2)},{passive:false});
 function pickTile(px,py){let b=null,bd=1e9;for(const h of hits){const d=Math.hypot(px-h.sx,py-h.sy);if(d<h.r&&d<bd){bd=d;b=h}}if(b)return[b.x,b.y];const g=groundAt(px,py);return[Math.floor(g[0]),Math.floor(g[1])]}
 function onTap(px,py){if(dialogOpen||modalOpen||!G||P.hp<=0)return;const [tx,ty]=pickTile(px,py);
+ if(typeof SP!=='undefined'&&SP.aim){aimTap(tx,ty);return}
  const n=npcAt(tx,ty);if(n){if(Math.max(Math.abs(n.x-P.x),Math.abs(n.y-P.y))<=1)talkTo(n);else walkTo(n.x,n.y,true);return}
  const m=moves().get(tx+','+ty);if(m){path=null;doMove(m);return}
  if(tx===P.x&&ty===P.y){contextAct();return}
@@ -1111,11 +1112,11 @@ function enterField(){const lv=clamp(Math.ceil(P.lv/2),1,20),d=P.deepest;FREQ=tr
 const _enter=enterFloor;enterFloor=function(f,from){if(f===0){P.run=null;P.mp=maxMp()}else if(!P.run)P.run={relics:[],offered:0,inKill:0};if(P.run)P.run.gu=0;P.shd=null;_enter(f,from);if(f>0)setTimeout(relicOffer,700)};
 /* ---- 魔法 (魔術台でプログラム) ---- */
 const SP={busy:false};
-const AREAS=[['ring','周囲'],['line','前方直線'],['cross','十字'],['diag','斜め'],['near','最寄り1体'],['all','視界全体']];
+const AREAS=[['spot','タップ地点(範囲)'],['ring','周囲'],['line','前方直線'],['cross','十字'],['diag','斜め'],['near','最寄り1体'],['all','視界全体']];
 const ELEMS=[['none','無'],['fire','炎(火傷)'],['ice','氷(足止め)'],['thunder','雷(連鎖)']];
 const TRIGS=[['manual','手動で使う'],['turn','Nターンごとに自動'],['kill','敵を倒すたび'],['hurt','被弾するたび'],['low','体力30%未満で']];
 const CONDS=[['hp50','体力50%未満'],['hp25','体力25%未満'],['adj','敵が隣接'],['mp50','魔力が半分以上'],['see','敵が視界内']];
-const cells=(a,r)=>a==='ring'?Math.pow(2*r+1,2)-1:a==='line'?r:a==='cross'||a==='diag'?4*r:a==='near'?1+r:40;
+const cells=(a,r)=>a==='ring'||a==='spot'?Math.pow(2*r+1,2)-1:a==='line'?r:a==='cross'||a==='diag'?4*r:a==='near'?1+r:40;
 const OPS={
  dmg:{n:'ダメージ',f:[{k:'amt',l:'威力',d:6},{k:'area',l:'範囲',o:AREAS,d:'ring'},{k:'r',l:'半径/距離',d:1},{k:'el',l:'属性',o:ELEMS,d:'none'}],cost:s=>Math.ceil(s.amt*Math.sqrt(cells(s.area,s.r))/2*({none:1,fire:1.3,ice:1.3,thunder:1.5}[s.el]||1))},
  drain:{n:'吸収(最寄り)',f:[{k:'amt',l:'威力',d:6}],cost:s=>Math.ceil(s.amt*1.6)},
@@ -1124,7 +1125,7 @@ const OPS={
  buff:{n:'強化',f:[{k:'stat',l:'能力',o:[['atk','攻撃'],['def','防御'],['spd','速度']],d:'atk'},{k:'amt',l:'上昇値',d:3},{k:'t',l:'ターン',d:6}],cost:s=>Math.ceil(s.amt*s.t*(s.stat==='spd'?3:2)*.6)},
  push:{n:'吹き飛ばし',f:[{k:'d',l:'距離',d:3}],cost:s=>3*s.d+2},
  pull:{n:'引き寄せ',f:[{k:'r',l:'半径',d:4}],cost:s=>4*s.r},
- tele:{n:'瞬間移動',f:[{k:'m',l:'方式',o:[['rand','ランダム'],['fwd','前方']],d:'fwd'},{k:'r',l:'距離',d:4}],cost:s=>3+2*s.r},
+ tele:{n:'瞬間移動',f:[{k:'m',l:'方式',o:[['rand','ランダム'],['fwd','前方'],['spot','タップ地点']],d:'fwd'},{k:'r',l:'距離',d:4}],cost:s=>3+2*s.r},
  stun:{n:'足止め',f:[{k:'r',l:'半径',d:2},{k:'t',l:'ターン',d:2}],cost:s=>s.r*s.t*2+2},
  reveal:{n:'探知(隠し通路)',f:[{k:'r',l:'半径',d:4}],cost:s=>2+s.r*2},
  haste:{n:'加速(敵の行動を飛ばす)',f:[{k:'n',l:'回数',d:1}],cost:s=>6*s.n},
@@ -1136,6 +1137,7 @@ function spCost(sp){const S=sp.steps;let tot=0;
  tot=run(0,S.length,1);return Math.min(9999,Math.ceil(tot))}
 const nearList=()=>G.ents.filter(e=>!e.dead&&G.V[idx(e.x,e.y)]).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y));
 function targets(area,r){const L=nearList();if(area==='all')return L;if(area==='near')return L.slice(0,1);const out=[];
+ if(area==='spot'){const c=SP.tgt||(L[0]?{x:L[0].x,y:L[0].y}:null);if(!c)return[];return L.filter(e=>Math.max(Math.abs(e.x-c.x),Math.abs(e.y-c.y))<=r)}
  if(area==='ring'){return L.filter(e=>Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))<=r)}
  const dirs=area==='line'?[P.face||[0,1]]:area==='cross'?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,1],[1,-1],[-1,1],[-1,-1]];
  for(const [dx,dy] of dirs)for(let k=1;k<=r;k++){const x=P.x+dx*k,y=P.y+dy*k;if(!walk(x,y)&&!enemyAt(x,y))break;const e=enemyAt(x,y);if(e&&!out.includes(e))out.push(e)}return out}
@@ -1151,15 +1153,16 @@ function exec(S,i,end){while(i<end&&P.hp>0){const s=S[i],o=s.op;
  else if(o==='buff'){P.buf=P.buf||{};P.buf[s.stat]={v:s.amt|0,t:s.t|0};addFloat(P.x,P.y-1,'強化','#ffe27a')}
  else if(o==='push'){for(const e of G.ents){if(e.dead||Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))>1)continue;const dx=Math.sign(e.x-P.x),dy=Math.sign(e.y-P.y);for(let k=0;k<(s.d|0);k++){const x=e.x+dx,y=e.y+dy;if(!walk(x,y)||enemyAt(x,y)||(x===P.x&&y===P.y))break;e.x=x;e.y=y}e.dx=e.x;e.dy=e.y}}
  else if(o==='pull'){for(const e of nearList()){if(Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))>(s.r|0))continue;for(let k=0;k<8;k++){const dx=Math.sign(P.x-e.x),dy=Math.sign(P.y-e.y),x=e.x+dx,y=e.y+dy;if(Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<1||!walk(x,y)||enemyAt(x,y))break;e.x=x;e.y=y}e.dx=e.x;e.dy=e.y}}
- else if(o==='tele'){const r=Math.max(1,s.r|0);let best=null;if(s.m==='fwd'){const f=P.face||[0,1];for(let k=r;k>=1;k--){const x=P.x+f[0]*k,y=P.y+f[1]*k;if(walk(x,y)&&!enemyAt(x,y)){best=[x,y];break}}}else{for(let t=0;t<40&&!best;t++){const x=P.x+((Math.random()*(2*r+1))|0)-r,y=P.y+((Math.random()*(2*r+1))|0)-r;if(walk(x,y)&&!enemyAt(x,y)&&!npcAt(x,y))best=[x,y]}}
+ else if(o==='tele'){const r=Math.max(1,s.r|0);let best=null;if(s.m==='spot'){const c=SP.tgt||null;if(c&&walk(c.x,c.y)&&!enemyAt(c.x,c.y)&&Math.max(Math.abs(c.x-P.x),Math.abs(c.y-P.y))<=r)best=[c.x,c.y]}else if(s.m==='fwd'){const f=P.face||[0,1];for(let k=r;k>=1;k--){const x=P.x+f[0]*k,y=P.y+f[1]*k;if(walk(x,y)&&!enemyAt(x,y)){best=[x,y];break}}}else{for(let t=0;t<40&&!best;t++){const x=P.x+((Math.random()*(2*r+1))|0)-r,y=P.y+((Math.random()*(2*r+1))|0)-r;if(walk(x,y)&&!enemyAt(x,y)&&!npcAt(x,y))best=[x,y]}}
    if(best){burst(P.x,P.y,'#c9a0ff',14,3);P.x=best[0];P.y=best[1];P.dx=P.x;P.dy=P.y;burst(P.x,P.y,'#c9a0ff',14,3);updateFov()}}
  else if(o==='stun'){for(const e of nearList())if(Math.max(Math.abs(e.x-P.x),Math.abs(e.y-P.y))<=(s.r|0))e.stun=Math.max(e.stun||0,s.t|0)}
  else if(o==='reveal'){revealNear(Math.max(1,s.r|0),1,true)}
  else if(o==='haste'){P.haste=(P.haste||0)+(s.n|0)}
  i++}}
-function castSpell(sp,auto){if(P.hp<=0||SP.busy)return false;const c=spCost(sp);if(c>P.mp){if(!auto)msg('魔力が足りない（必要 '+c+' / 現在 '+P.mp+'）');return false}
+function needAim(sp){return sp.steps.some(s=>(s.op==='dmg'&&s.area==='spot')||(s.op==='tele'&&s.m==='spot'))}
+function castSpell(sp,auto,tgt){if(P.hp<=0||SP.busy)return false;const c=spCost(sp);if(c>P.mp){if(!auto)msg('魔力が足りない（必要 '+c+' / 現在 '+P.mp+'）');return false}
  if(G.lobby&&!auto){msg('広場では魔法を使えない');return false}
- SP.busy=true;P.mp-=c;addFloat(P.x,P.y-1.8,sp.name,'#c9a0ff');sfx('lvl');try{exec(sp.steps,0,sp.steps.length)}finally{SP.busy=false}
+ SP.busy=true;SP.tgt=tgt||null;P.mp-=c;addFloat(P.x,P.y-1.8,sp.name,'#c9a0ff');sfx('lvl');try{exec(sp.steps,0,sp.steps.length)}finally{SP.busy=false;SP.tgt=null}
  P.cnt.casts=(P.cnt.casts||0)+1;saveGame();checkQuestToast();return true}
 function runTrig(t){if(!P.spells||G.lobby)return;for(const sp of P.spells){if(sp.trig.t!==t)continue;if(t==='turn'&&((P.tn||0)%Math.max(1,sp.trig.n|0))!==0)continue;if(t==='low'&&(P.lowCd||0)>(P.tn||0))continue;if(t==='low')P.lowCd=(P.tn||0)+10;castSpell(sp,true)}}
 /* 被弾時の防壁 */
@@ -1190,14 +1193,16 @@ ACT.spadd=()=>{const sp=P.spells[spSel];if(sp&&sp.steps.length<14){sp.steps.push
 ACT.spdel=v=>{const sp=P.spells[spSel];if(sp){sp.steps.splice(+v,1);saveGame()}};
 ACT.spup=v=>{const sp=P.spells[spSel],i=+v;if(sp&&i>0){[sp.steps[i-1],sp.steps[i]]=[sp.steps[i],sp.steps[i-1]];saveGame()}};
 ACT.spdelall=()=>{if(P.spells[spSel]&&confirm('この魔法を削除しますか？')){P.spells.splice(spSel,1);spSel=0;saveGame()}};
-ACT.spcast=()=>{const sp=P.spells[spSel];if(sp){closeModal();castSpell(sp);endTurn(false)}return false};
+function startCast(sp){if(spCost(sp)>P.mp){msg('魔力が足りない（必要 '+spCost(sp)+'）');return}closeModal();if(needAim(sp)){SP.aim=sp;toast('対象地点をタップ（自分をタップで中止）',2600);msg('照準: 範囲魔法『'+sp.name+'』')}else{if(castSpell(sp))endTurn(false)}}
+function aimTap(tx,ty){const sp=SP.aim;SP.aim=null;if(!sp)return;if(tx===P.x&&ty===P.y){msg('中止');return}if(!G.V[idx(tx,ty)]||Math.max(Math.abs(tx-P.x),Math.abs(ty-P.y))>14){msg('そこは狙えない');return}if(castSpell(sp,false,{x:tx,y:ty}))endTurn(false)}
+ACT.spcast=()=>{const sp=P.spells[spSel];if(sp)startCast(sp);return false};
 $('mbody').addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('[data-sp]');if(!el||!P.spells)return;const sp=P.spells[spSel];if(!sp)return;const k=el.dataset.sp;
  if(k==='name')sp.name=el.value.slice(0,12)||'魔法';else if(k==='trig')sp.trig.t=el.value;else if(k==='trign')sp.trig.n=Math.max(1,Math.min(99,+el.value||1));
  else if(k==='step'){const s=sp.steps[+el.dataset.i],f=OPS[s.op].f.find(f=>f.k===el.dataset.k);s[el.dataset.k]=f.o?el.value:Math.max(0,Math.min(999,Math.floor(+el.value||0)))}
  saveGame();if(SCR)rerender()});
 function magicTabHtml(){P.spells=P.spells||[];let h=`<div class="card"><b>魔力 ${P.mp}/${maxMp()}</b><small>魔術台(街)で魔法を作成。ターン経過で回復、街に戻ると全快。${P.shd?` 防壁${P.shd.v}`:''}</small></div><h3>魔法</h3><div class="grid">`;
  h+=P.spells.map((s,i)=>{const c=spCost(s);return`<div class="card"><b>${esc(s.name)}</b><small>${TRIGS.find(t=>t[0]===s.trig.t)[1]}${s.trig.t==='turn'?`(${s.trig.n}T)`:''}・コスト${c}・${s.steps.length}手順</small>${s.trig.t==='manual'?`<button data-a="qcast" data-v="${i}" class="gold" ${c>P.mp||G.lobby?'disabled':''}>使う</button>`:'<small class="muted">自動発動</small>'}</div>`}).join('')||'<small class="muted">魔術台で作成してください</small>';return h+'</div>'}
-ACT.qcast=v=>{const sp=P.spells[+v];if(sp){closeModal();if(castSpell(sp))endTurn(false)}return false};
+ACT.qcast=v=>{const sp=P.spells[+v];if(sp)startCast(sp);return false};
 /* ---- 工房 (クラフト/分解) ---- */
 let crTab='piece',crKind='歩',crGrade=1,crW='刀',crSel=['iron','wood',null];
 function craftScreen(){let h=`<h2>工房・素材から作る</h2><div class="card"><small>所持素材: ${MATK.map(k=>`${matN(k,P.mats[k]||0)}`).join('　')}</small></div>`+tabs(crTab,[['piece','駒を作る'],['wpn','武具を作る'],['dis','分解・整理']],'crtab');
@@ -1255,6 +1260,7 @@ const SQ=[
  {id:'s_relic',t:'遺物を5個選ぶ',v:c=>c.relics||0,tg:5,rw:{g:350,m:{mana:2}}},
  {id:'s_d12',t:'地下12階に到達する',abs:1,v:()=>P.deepest,tg:12,rw:{g:1500,m:{rainbow:3}}},
  {id:'s_ryu',t:'龍王(敵)を3体倒す',v:bt('ryuo'),tg:3,rw:{g:700,item:{kind:'飛',lv:4}}}];
+SQ.push({id:'s_pt',t:'パーティーで合計20体撃破（仲間の撃破も加算）',v:c=>c.pkills||0,tg:20,rw:{g:500,m:{mana:3}}},{id:'s_pt1',t:'パーティーを組む',abs:1,v:()=>(typeof PT!=='undefined'&&Object.keys(PT.m).length)?1:0,tg:1,rw:{g:150,m:{iron:3}}});
 QUESTS.push(...MQ,...SQ);
 const questAvail=q=>!q.pre||P.flags['qd_'+q.pre];
 function checkQuestToast(){if(!P||!P.quests)return;for(const a of P.quests){const d=qdef(a.id);if(!d||a.done)continue;if(qprog(a)>=d.tg){a.done=1;toast('クエスト達成: '+d.t.replace(/【.*?】/,''),2600);sfx('lvl')}}}
@@ -1284,6 +1290,41 @@ function onNet(d){if(!P)return;
   case 'hit':if(d.to===net.id&&G.floor>0&&P.hp>0){const dmg=clamp(+d.dmg||1,1,60);hurtPlayer(dmg,'PvP');msg(String(d.from||'誰か').slice(0,12)+' に攻撃された! -'+dmg);refreshHud();
     if(P.hp<=0)netSend({t:'kill',to:d.id,gold:Math.floor(P.gold*.3),victim:P.name})}break;
   case 'kill':if(d.to===net.id){const g=clamp(+d.gold||0,0,5000);P.gold+=g;toast('PvP勝利! +'+g+'G');saveGame();refreshHud()}break}}
+</script>
+<script>
+'use strict';
+/* ===== MMO要素: パーティー・経験値共有・素材の贈与・パーティーチャット ===== (試験的・実機/複数端末は未検証) */
+const PT={m:{},inv:null};
+const nm12=s=>String(s==null?'':s).replace(/[<>&"']/g,'').slice(0,12);
+const ptPrune=()=>{for(const id of Object.keys(PT.m))if(!net.others[id])delete PT.m[id]};
+const ptIds=()=>{ptPrune();return Object.keys(PT.m)};
+const ptSendAll=m=>{for(const id of ptIds())netSend(Object.assign({},m,{to:id}))};
+const _onNet=onNet;onNet=function(d){if(!P||!d)return;
+ switch(d.t){
+  case 'ptinv':if(d.to===net.id&&!PT.inv&&!PT.m[d.id]){PT.inv={id:d.id,name:nm12(d.from)};toast(PT.inv.name+' からパーティーの招待',3000);msg('メニュー「ルーム・通信」で参加できる');chatSys(PT.inv.name+' がパーティーに招待しています');if(!modalOpen&&!dialogOpen)modal(`<h2>パーティー招待</h2><p>${esc(PT.inv.name)} からパーティーに誘われました。経験値を分け合えます。</p><div class="row"><button class="gold" data-a="ptacc">参加する</button><button data-a="ptdec">断る</button></div>`,'ptinv')}return;
+  case 'ptres':if(d.to===net.id&&d.ok&&net.others[d.id]){PT.m[d.id]=nm12(d.from);chatSys(nm12(d.from)+' がパーティーに参加した');const list=Object.assign({},PT.m);list[net.id]=nm12(P.name);for(const id of Object.keys(PT.m))netSend({t:'ptroster',to:id,list})}return;
+  case 'ptroster':if(d.to===net.id&&PT.m[d.id]&&d.list&&typeof d.list==='object'){for(const id of Object.keys(d.list).slice(0,6))if(id!==net.id&&net.others[id])PT.m[id]=nm12(d.list[id])}return;
+  case 'ptleave':if(PT.m[d.id]){chatSys(PT.m[d.id]+' がパーティーを抜けた');delete PT.m[d.id]}return;
+  case 'ptxp':if(d.to===net.id&&PT.m[d.id]&&!G.lobby&&G.floor>0&&d.floor===G.floor){const x=Math.floor(clamp(+d.xp||0,0,500)*.5);if(x){gainXp(x);P.cnt.pkills=(P.cnt.pkills||0)+1;addFloat(P.x,P.y-1.8,'仲間+'+x+'xp','#9fe8a0');refreshHud();checkQuestToast()}}return;
+  case 'ptchat':if(d.to===net.id&&PT.m[d.id]&&typeof d.text==='string')chatPush({ch:'all',from:'[PT]'+nm12(d.from),text:String(d.text).slice(0,120)});return;
+  case 'mgift':if(d.to===net.id&&d.m&&typeof d.m==='object'){let tot=0;const ok={};for(const k of Object.keys(d.m)){if(!MAT[k])continue;const n=clamp(Math.floor(+d.m[k]||0),0,50);if(n){ok[k]=n;tot+=n}}if(tot>0&&tot<=100){for(const k in ok)addMat(k,ok[k],true);msg(nm12(d.from)+' から素材: '+Object.keys(ok).map(k=>MAT[k].n+ok[k]).join(' '));sfx('get')}}return}
+ _onNet(d)};
+const _kill2=killEnemy;killEnemy=function(e){const f=G.floor,xp=Math.round(EN[e.type].xp*(1+(f-1)*.15));_kill2(e);if(!G.lobby&&f>0&&Object.keys(PT.m).length)ptSendAll({t:'ptxp',floor:f,xp,from:P.name,id:net.id})};
+const _chatSend=chatSend;chatSend=function(){const el=$('chin'),t=el.value.trim();if(/^\/p(\s|$)/.test(t)){el.value='';const x=t.replace(/^\/p\s*/,'');if(!x)return;if(!ptIds().length){chatSys('パーティーに入っていない');return}chatPush({ch:'all',from:'[PT]'+nm12(P.name),text:x,me:1});ptSendAll({t:'ptchat',text:x.slice(0,120),from:P.name,id:net.id});return}_chatSend()};
+$('chsend').onclick=chatSend;
+ACT.ptinv=id=>{if(net.others[id]){netSend({t:'ptinv',to:id,from:P.name,id:net.id});msg('パーティーに招待した')}};
+ACT.ptacc=()=>{const v=PT.inv;PT.inv=null;if(v&&net.others[v.id]){PT.m[v.id]=v.name;netSend({t:'ptres',to:v.id,ok:1,from:P.name,id:net.id});msg(v.name+' のパーティーに参加した');checkQuestToast()}closeModal();return false};
+ACT.ptdec=()=>{PT.inv=null;closeModal();return false};
+ACT.ptleave=()=>{ptSendAll({t:'ptleave',from:P.name,id:net.id});PT.m={};msg('パーティーを抜けた')};
+ACT.mgift=id=>{const k=($('mgk_'+id)||{}).value,n=clamp(Math.floor(+($('mgn_'+id)||{}).value||0),0,50);if(!MAT[k]||!n||(P.mats[k]||0)<n)return msg('素材が足りない');P.mats[k]-=n;netSend({t:'mgift',to:id,m:{[k]:n},from:P.name,id:net.id});saveGame();msg('贈った: '+MAT[k].n+n)};
+function partyHtml(){const ids=ptIds();let h='<h3>パーティー（経験値を分け合う）</h3>';
+ if(PT.inv)h+=`<div class="card"><b>${esc(PT.inv.name)} からの招待</b><div class="row"><button class="gold" data-a="ptacc">参加する</button><button data-a="ptdec">断る</button></div></div>`;
+ h+=ids.length?`<div class="card"><b>メンバー: ${ids.map(i=>esc(PT.m[i])).join('、')}</b><small>同じ階で仲間が倒した敵の経験値の半分を受け取れます。チャットで「/p メッセージ」でパーティーチャット。</small><button data-a="ptleave">パーティーを抜ける</button></div>`:'<p class="muted">パーティーに入っていません。下の一覧から招待できます。</p>';
+ const others=Object.keys(net.others).filter(i=>net.others[i].where!=='shogi');
+ h+='<h3>プレイヤー</h3>'+(others.length?others.map(id=>{const o=net.others[id],inP=!!PT.m[id];return`<div class="card" style="margin-bottom:6px"><b>${esc(o.name||'?')}${inP?' 👥':''}</b><small>${whereLabel(o)}</small><div class="row" style="margin-top:5px">${inP?'':`<button data-a="ptinv" data-v="${esc(id)}">パーティー招待</button>`}<select id="mgk_${esc(id)}" style="background:#0e141d;color:#fff;border-radius:8px;padding:6px">${MATK.map(k=>`<option value="${k}">${MAT[k].n}(${P.mats[k]||0})</option>`).join('')}</select><input id="mgn_${esc(id)}" type="number" min="1" max="50" value="1" style="width:4em"><button data-a="mgift" data-v="${esc(id)}">素材を贈る</button></div></div>`}).join(''):'<p class="muted">他のプレイヤーはいません。</p>');
+ return h}
+const _oh=onlineHtml;onlineHtml=function(){return _oh()+partyHtml()};
+const _rf=refreshHud;refreshHud=function(){_rf();if(!P||!G)return;const ids=Object.keys(PT.m).filter(i=>net.others[i]);if(ids.length)$('stat').innerHTML+=`<br><small style="color:#9fe8a0">👥 ${ids.map(i=>esc(PT.m[i])).join(' ')}</small>`};
 </script>
 <script>boot()</script>
 </body></html>

@@ -100,7 +100,7 @@ ul{padding-left:18px;font-size:13px;color:var(--muted)}
 const HUB='nandemo-shogi-public-lobby-v2',PEERJS='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 const L=window.LobbyNet={id:null,hub:false,on:false,status:'未接続',others:{},rooms:new Map(),chat:[],mine:new Map(),me:{name:'プレイヤー',where:'shogi',floor:0,x:0,y:0,look:null},onchange:null,onmsg:null,onchat:null,onpresence:null};
 let peer=null,hubConn=null,conns=new Map(),retryT=0,started=false,lastPos=0;
-const ALLOW=['pos','chat','room','roomdel','gift','hit','kill'];
+const ALLOW=['pos','chat','room','roomdel','gift','hit','kill','ptinv','ptres','ptroster','ptleave','ptxp','ptchat','mgift'];
 const fire=()=>{try{L.onchange&&L.onchange()}catch(e){}};
 const setSt=t=>{L.status=t;fire()};
 const txt=(v,n)=>String(v==null?'':v).slice(0,n);
