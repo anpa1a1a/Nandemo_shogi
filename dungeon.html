@@ -133,8 +133,8 @@ setInterval(()=>{if(L.on)republish()},15000);
 const $=id=>document.getElementById(id);
 const ORTH=[[0,-1],[1,0],[0,1],[-1,0]],DIAG=[[1,-1],[1,1],[-1,1],[-1,-1]],D8=[...ORTH,...DIAG];
 const KN=[[1,-2],[2,-1],[2,1],[1,2],[-1,2],[-2,1],[-2,-1],[-1,-2]];
-const TL={WALL:0,FLOOR:1,SECRET:2,DOWN:3,UP:4,PORTAL:5,SHRINE:6,GATE:7,ARMY:8,FIELD:9};
-const WALKABLE=[0,1,0,1,1,1,1,1,1,1];           // index=tile type
+const TL={WALL:0,FLOOR:1,SECRET:2,DOWN:3,UP:4,PORTAL:5,SHRINE:6,GATE:7,ARMY:8,FIELD:9,DOOR:10};
+const WALKABLE=[0,1,0,1,1,1,1,1,1,1,1];           // index=tile type
 const SEED='komaMeikyuu-main';               // 全員共通。階層の地形は同じシードから生成される
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -211,7 +211,8 @@ const THEMES=[
  {n:'双六盤の間',board:'sugoroku',f1:'#fbf4de',f2:'#f1e6c2',edge:'#c8b27e',w:'#e0604f',wf:'#a53a30',w2:'#4f86d9',wf2:'#2f5aa6',acc:'#ffe27a'}];
 const REGSUF=['の入口','の中庭','の外郭','の深部'];
 const LOBBY_THEME={n:'駒の広場(将棋盤)',board:'shogi',f1:'#e8c47c',f2:'#e3bd72',edge:'#8a5f2a',w:'#a77a3a',wf:'#6e4a1e',w2:'#a77a3a',wf2:'#6e4a1e',acc:'#ffe3a1'};
-const themeOf=f=>f===0?LOBBY_THEME:THEMES[Math.floor((f-1)/3)%4];
+const INTH={};
+const themeOf=f=>f===0?LOBBY_THEME:f<0?(INTH[f]||LOBBY_THEME):THEMES[Math.floor((f-1)/3)%4];
 
 /* ---------- 視界(再帰シャドウキャスト) ---------- */
 const MULT=[[1,0,0,-1,-1,0,0,1],[0,1,-1,0,0,-1,1,0],[0,1,1,0,0,-1,-1,0],[1,0,0,1,-1,0,0,-1]];
@@ -368,7 +369,7 @@ function updateFov(){
  dirty.mini=true}
 
 /* ---------- プレイヤーの移動候補 ---------- */
-function otherAt(x,y){if(!G.floor)return null;for(const id in net.others){const o=net.others[id];if(o.floor===G.floor&&o.where!=='shogi'&&Math.round(o.x)===x&&Math.round(o.y)===y)return Object.assign({id},o)}return null}
+function otherAt(x,y){if(!(G.floor>0))return null;for(const id in net.others){const o=net.others[id];if(o.floor===G.floor&&o.where!=='shogi'&&Math.round(o.x)===x&&Math.round(o.y)===y)return Object.assign({id},o)}return null}
 function playerMoves(){
  const out=new Map(),a=st(),add=(x,y,kind,path)=>{const k=x+','+y;if(out.has(k))return;out.set(k,{x,y,kind,path,cap:enemyAt(x,y)||null,pvp:(!G.lobby&&otherAt(x,y))||null})};
  for(const [dx,dy] of D8){const x=P.x+dx,y=P.y+dy;if(walk(x,y)&&!npcAt(x,y))add(x,y,'step',[[x,y]])}
@@ -460,6 +461,7 @@ function waitSearch(){if(P.hp<=0||dialogOpen||modalOpen)return;path=null;
  sfx('wait');endTurn(false)}
 function contextAct(){if(P.hp<=0||dialogOpen||modalOpen)return;const t=tileAt(P.x,P.y);
  if(t===TL.DOWN){enterFloor(G.floor+1,'down');return}
+ if(t===TL.DOOR){useDoor();return}
  if(t===TL.FIELD){enterField();return}
  if(t===TL.UP){if(G.field){enterFloor(0,'field')}else if(G.floor<=1){enterFloor(0)}else enterFloor(G.floor-1,'up');return}
  if(t===TL.PORTAL){portalMenu();return}
@@ -752,9 +754,9 @@ function render(now){
  for(let y=y0;y<=y1;y++){
   const xs=[];for(let x=x0;x<=x1;x++)xs.push(x);xs.sort((a,b)=>Math.abs(b+.5-cam.x)-Math.abs(a+.5-cam.x));
   for(const x of xs){const k=y*w+x;if(!E[k])continue;const t=T[k];
-   if(t===0||t===2){const vis=V[k];if(G.lobby&&(!G.pil||G.pil.has(k)))drawPillar(x,y);else wallBlock(x,y,vis,th);
+   if(t===0||t===2){const vis=V[k];if(G.furn&&G.furn.has(k))drawFurn(x,y,G.furn.get(k));else if(G.lobby&&(!G.pil||G.pil.has(k)))drawPillar(x,y);else wallBlock(x,y,vis,th);
     if(t===2&&vis&&Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<=2&&Math.sin(gt*5+x*3+y)>.3){const q=proj(x+.2+.6*(((x*7+y*3)%5)/5),y+1.01,.3+.2*Math.sin(gt+x));ctx.fillStyle='rgba(255,236,150,.9)';ctx.fillRect(q[0]-1.5,q[1]-1.5,3,3);ctx.fillRect(q[0]-4,q[1]-.5,8,1)}}
-   else if(t===TL.PORTAL)drawPortal3(x,y,'#8fe0ff','rgba(120,200,255,.35)','');
+   else if(t===TL.DOOR)drawDoor3(x,y);else if(t===TL.PORTAL)drawPortal3(x,y,'#8fe0ff','rgba(120,200,255,.35)','');
    else if(t===TL.GATE)drawPortal3(x,y,'#ffd36a','rgba(255,200,90,.35)','将棋');else if(t===TL.ARMY)drawPortal3(x,y,'#6be08f','rgba(90,230,140,.35)','軍団');else if(t===TL.FIELD)drawPortal3(x,y,'#9be86a','rgba(150,230,100,.35)','野')}
   while(ei<ents.length&&Pk(ents[ei].y+.0001)<=y){drawEnt(ents[ei]);ei++}}
  if(G.signs)for(const sg of G.signs){if(Math.abs(sg.x-cam.x)>14||Math.abs(sg.y-cam.y)>12)continue;const p=proj(sg.x+.5,sg.y+.5,1.7);lab(sg.t,p[0],p[1],'#ffe9b0',Math.max(11,S*.28))}
@@ -795,10 +797,10 @@ function sfx(n){if(!OPT.sound)return;try{AC=AC||new(window.AudioContext||window.
  let t=AC.currentTime;for(const [f,d,ty,v] of T){const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d*.9}}catch(e){}}
 
 function refreshHud(){if(!P||!G)return;const s=st();
- $('stat').innerHTML=`<b>${esc(P.name)}</b>　Lv${P.lv}　<span class="muted">${G.field?'フィールドLv'+G.floor:G.floor?('地下'+G.floor+'階'):'街'}</span><div id="hpbar"><i style="width:${clamp(P.hp/s.maxhp*100,0,100)}%"></i></div>HP ${Math.max(0,P.hp)}/${s.maxhp}<div id="xpbar"><i style="width:${P.xp/(10+P.lv*12)*100}%"></i></div>攻${s.atk} 防${s.def} 速${s.spd}　<b>${P.gold}</b>G`;
+ $('stat').innerHTML=`<b>${esc(P.name)}</b>　Lv${P.lv}　<span class="muted">${G.field?'フィールドLv'+G.floor:G.interior?esc(BLD[G.interior].n):G.floor?('地下'+G.floor+'階'):'街'}</span><div id="hpbar"><i style="width:${clamp(P.hp/s.maxhp*100,0,100)}%"></i></div>HP ${Math.max(0,P.hp)}/${s.maxhp}<div id="xpbar"><i style="width:${P.xp/(10+P.lv*12)*100}%"></i></div>攻${s.atk} 防${s.def} 速${s.spd}　<b>${P.gold}</b>G`;
  $('bpot').textContent='薬×'+P.potions;$('bbomb').textContent='爆弾×'+P.bombs;
  $('equip').innerHTML=P.equip.map((it,i)=>i>=P.slots?'':(it?`<span class="orb" style="border-color:${LVCOL[it.lv]}">${it.kind}</span>`:'<span class="orb empty">空</span>')).join('');
- const t=tileAt(P.x,P.y),b=$('bact');b.textContent=t===TL.DOWN?'降りる':t===TL.UP?(G.field||G.floor<=1?'街へ':'昇る'):t===TL.PORTAL?'転送':t===TL.GATE?'将棋へ':t===TL.ARMY?'軍団へ':t===TL.FIELD?'野へ出る':t===TL.SHRINE?'泉':'調べる';
+ const t=tileAt(P.x,P.y),b=$('bact');b.textContent=t===TL.DOWN?'降りる':t===TL.UP?(G.field||G.floor<=1?'街へ':'昇る'):t===TL.PORTAL?'転送':t===TL.GATE?'将棋へ':t===TL.ARMY?'軍団へ':t===TL.FIELD?'野へ出る':t===TL.DOOR?(G.interior?'出る':'入る'):t===TL.SHRINE?'泉':'調べる';
  b.className=t>=3?'gold':''}
 
 /* ---------- モーダル ---------- */
@@ -899,7 +901,7 @@ async function guideTalk(w){
  while(true){const c=await vn(w,'何か知りたいことは？',['遊び方','迷宮の秘密について','広場の仲間たち','この世界は何？（実装状況）','なんでもない']);
   if(c===0)await vn(w,'光るマスをタップで移動。赤枠は攻撃できる敵。敵の「赤く染まったマス」は次に攻撃される範囲ですよ。待機ボタンは壁や罠を探します。',null,'think');
   else if(c===1)await vn(w,'壁にしか見えない場所に、隠し通路があります。壁の近くで待機を繰り返す、爆弾を使う……すると見つかるかも。隠し部屋の宝箱は、特に豪華です。',null,'think');
-  else if(c===2)await vn(w,'装飾師は王の見た目を、依頼人は仕事を、商人は売り買いを、鍛冶師は駒の強化と成り、そして修行をしてくれます。',null);
+  else if(c===2)await vn(w,'装飾師は王の見た目を、依頼人は仕事を、商人は売り買いを、鍛冶師は駒の強化と成り、そして修行をしてくれます。建物の扉の前に立つと中に入れて、屋内にしかない仕掛けもありますよ。',null);
   else if(c===3)await vn(w,'同じ世界に入れる人は、画面に姿が見えます。チャットと贈り物、迷宮内の対人戦もある…はず。ただ、これは実機での確認がまだなのです。メニューの「ヘルプ」に正直な一覧があります。',null,'think');
   else break}}
 
@@ -1283,7 +1285,7 @@ function netBoot(){
  LobbyNet.onpresence=(k,o)=>chatSys((o.name||'誰か')+(k==='join'?' が公開ロビーに現れた':' が去った'));
  netSendPos(true);LobbyNet.start()}
 function netSend(m){return LobbyNet.send(m)}
-function netSendPos(force){if(!P||!G)return;LobbyNet.setMe({name:P.name,look:P.look,where:G.floor?'dungeon':'plaza',floor:G.floor,x:P.x,y:P.y});if(force)LobbyNet.sendPos(true)}
+function netSendPos(force){if(!P||!G)return;LobbyNet.setMe({name:P.name,look:P.look,where:G.floor>0?'dungeon':'plaza',floor:G.floor,x:P.x,y:P.y});if(force)LobbyNet.sendPos(true)}
 function onNet(d){if(!P)return;
  switch(d.t){
   case 'gift':if(d.to===net.id&&d.item&&KIND[d.item.kind]){giveItem({kind:d.item.kind,lv:clamp(+d.item.lv||1,1,5)},true);msg(String(d.from||'誰か').slice(0,12)+' から駒が届いた')}break;
@@ -1325,6 +1327,239 @@ function partyHtml(){const ids=ptIds();let h='<h3>パーティー（経験値を
  return h}
 const _oh=onlineHtml;onlineHtml=function(){return _oh()+partyHtml()};
 const _rf=refreshHud;refreshHud=function(){_rf();if(!P||!G)return;const ids=Object.keys(PT.m).filter(i=>net.others[i]);if(ids.length)$('stat').innerHTML+=`<br><small style="color:#9fe8a0">👥 ${ids.map(i=>esc(PT.m[i])).join(' ')}</small>`};
+</script>
+<script>
+/* ================= 街の建物(内部マップ)と屋内限定の仕掛け ================= */
+const BLD={
+ guild:{x:6,y:5,w:9,h:5,n:'冒険者ギルド',c:['#c9a36a','#bf9a60','#8a5f2f','#5e3f1d']},
+ tower:{x:49,y:5,w:9,h:5,n:'魔術塔',c:['#b9b4e0','#aaa5d6','#5a4d9a','#3a3070']},
+ smith:{x:17,y:5,w:7,h:4,n:'鍛冶屋',c:['#b9b0a6','#aea59a','#6a5a50','#3f342e']},
+ hall:{x:41,y:5,w:7,h:4,n:'対局受付',c:['#e8c47c','#e0b96e','#8a5f2a','#5e3f1d']},
+ craft:{x:6,y:19,w:8,h:5,n:'工房',c:['#c4a272','#b99765','#7a5230','#4a3018']},
+ market:{x:50,y:19,w:8,h:5,n:'市場',c:['#d9b48a','#d0a97d','#a8503f','#6e2f25']},
+ deco:{x:18,y:19,w:7,h:4,n:'装飾屋',c:['#e6d2e0','#dcc6d6','#9a6a8a','#5e3a55']},
+ inn:{x:39,y:19,w:7,h:4,n:'宿屋(休憩所)',c:['#d8c09a','#cfb68e','#7a5a3a','#4a3320']}};
+const BIDS=Object.keys(BLD);
+BIDS.forEach((id,i)=>{const c=BLD[id].c;INTH[-(i+1)]={n:BLD[id].n,board:'room',f1:c[0],f2:c[1],edge:c[2],w:c[2],wf:c[3],w2:c[3],wf2:c[2],acc:'#ffe3a1'}});
+const bfloor=id=>-(BIDS.indexOf(id)+1);
+
+const _genLobby=genLobby;genLobby=function(){const g=_genLobby();g.doors=new Map();
+ for(const id of BIDS){const b=BLD[id],x=b.x+(b.w>>1),y=b.y+b.h-1;g.T[y*g.w+x]=TL.DOOR;g.doors.set(y*g.w+x,id)}return g};
+
+const NPCI={
+ bounty:{ch:'賞',n:'手配書掲示板',col:'#d6b04a',role:'手配書'},
+ mtrain:{ch:'修',n:'導師・桂花',col:'#8a7cff',role:'魔力修行'},
+ scribe:{ch:'写',n:'写本師・香月',col:'#b8a8ff',role:'写本'},
+ forge:{ch:'炉',n:'炉番・角蔵',col:'#c0603a',role:'合成炉'},
+ quiz:{ch:'問',n:'師範・歩之丞',col:'#e0c070',role:'駒クイズ'},
+ order:{ch:'注',n:'帳場・金吾',col:'#c98a4a',role:'注文'},
+ lotto:{ch:'籤',n:'くじ屋・飛吉',col:'#e06a5a',role:'駒くじ'},
+ buyer:{ch:'買',n:'素材屋・銀蔵',col:'#cfd6e0',role:'素材売買'},
+ fortune:{ch:'占',n:'占い師・玉兎',col:'#d6a0e0',role:'おみくじ'},
+ innk:{ch:'宿',n:'女将・歩子',col:'#e6a0b8',role:'休憩・噂'},
+ dice:{ch:'賽',n:'賭場の親・香六',col:'#b04a4a',role:'チンチロ'}};
+for(const k in NPCI)NPCH[k]={n:NPCI[k].n,ch:NPCI[k].ch,col:NPCI[k].col};
+
+function genInterior(id){const w=15,h=11,T=new Uint8Array(w*h),ix=(x,y)=>y*w+x,furn=new Map();
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)T[ix(x,y)]=1;
+ T[ix(7,h-1)]=TL.DOOR;
+ const F=(kind,...xy)=>{for(let i=0;i<xy.length;i+=2){T[ix(xy[i],xy[i+1])]=0;furn.set(ix(xy[i],xy[i+1]),kind)}};
+ const npcs=[],N=(nid,x,y)=>npcs.push(Object.assign({id:nid,x,y},NPCI[nid]));
+ if(id==='guild'){F('shelf',2,1,3,1,4,1,5,1,9,1,10,1,11,1,12,1);F('counter',3,3,4,3,5,3,6,3,8,3,9,3,10,3,11,3);F('table',2,7,3,7,11,7,12,7);F('barrel',1,5,13,5,1,9,13,9);N('bounty',7,3)}
+ else if(id==='tower'){F('shelf',1,1,2,1,3,1,4,1,10,1,11,1,12,1,13,1);F('crystal',7,1);F('table',3,7,4,7,10,7,11,7);N('mtrain',5,3);N('scribe',9,3)}
+ else if(id==='smith'){F('furnace',6,1,7,1,8,1);F('anvil',4,3,10,3,3,6,11,6);F('barrel',1,1,13,1,1,9,13,9);N('forge',7,3)}
+ else if(id==='hall'){F('shelf',2,1,3,1,4,1,10,1,11,1,12,1);F('board',4,6,5,6,9,6,10,6);N('quiz',7,3);F('counter',6,3,8,3)}
+ else if(id==='craft'){F('shelf',1,1,2,1,3,1,11,1,12,1,13,1);F('table',3,4,4,4,10,4,11,4);F('anvil',2,7,12,7);F('furnace',13,3);N('order',7,3);F('counter',6,3,8,3)}
+ else if(id==='market'){F('counter',2,3,3,3,4,3,10,3,11,3,12,3);F('barrel',1,1,2,1,13,1,12,1,1,9,13,9);F('table',3,7,4,7,10,7,11,7);N('lotto',5,3);N('buyer',9,3)}
+ else if(id==='deco'){F('mirror',3,1,11,1);F('shelf',5,1,6,1,8,1,9,1);F('counter',5,3,9,3);F('table',2,6,12,6);N('fortune',7,3)}
+ else if(id==='inn'){F('bed',1,1,2,1,3,1,11,1,12,1,13,1);F('counter',9,3,10,3,11,3,12,3);N('innk',8,3);F('table',3,6,4,6,3,7,4,7);N('dice',5,6);F('barrel',13,9,1,9)}
+ const signs=[{x:7,y:h-1,t:'出口'}];
+ return{w,h,T,Rg:new Uint8Array(w*h),rooms:[],ents:[],items:[],traps:new Map(),up:{x:7,y:h-2},down:{x:7,y:2},spawn:{x:7,y:h-2},npcs,secretRooms:0,seeds:[],lobby:true,pil:new Set(),signs,furn,interior:id}}
+
+/* ---- 描画 ---- */
+const FU={table:[.5,'#b8844a','#7a5230'],shelf:[1.3,'#7a5230','#4a3018'],counter:[.7,'#d1a867','#8a6a38'],bed:[.38,'#f2eadb','#8a5a2a'],barrel:[.62,'#9a6a35','#5a3a18'],anvil:[.55,'#8a93a0','#4b525c'],furnace:[1.05,'#6a463c','#2f211c'],crystal:[.95,'#8a7cff','#4a3d9a'],board:[.32,'#e8c47c','#8a5f2a'],mirror:[1.25,'#cfe8ff','#7a6a4a']};
+function drawFurn(x,y,kind){const f=FU[kind]||FU.table,round=kind==='barrel';
+ fillP(sq(x,y,.006,-.03),'rgba(0,0,0,.3)');
+ prism(rc(x+.5,y+.5,round?.7:.92,round?.7:.92),0,f[0],f[1],f[2]);
+ if(kind==='shelf'){const cols=['#c0503f','#4f7fbf','#d6b04a','#5fa86a','#8a68b8'];for(let i=0;i<4;i++)prism(rc(x+.2+.2*i,y+.5,.12,.7),f[0],f[0]+.14+((x+i)%3)*.04,cols[(x+i)%5],'#2a1a0c')}
+ else if(kind==='bed')prism(rc(x+.5,y+.28,.9,.3),f[0],f[0]+.2,'#d86a6a','#9a3a3a');
+ else if(kind==='board'){for(let i=1;i<4;i++){const a=proj(x+.1,y+.1+.2*i,f[0]+.01),b=proj(x+.9,y+.1+.2*i,f[0]+.01);ctx.strokeStyle='rgba(60,30,8,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}}
+ else if(kind==='crystal'||kind==='furnace'){const c=kind==='crystal'?'rgba(190,170,255,.55)':'rgba(255,150,60,.55)',r=.18+.06*Math.sin(gt*3+x);fillP(circ(x+.5,y+.5,r,12).map(q=>proj(q[0],q[1],f[0]+.02)),c)}
+ else if(kind==='mirror')fillP(rc(x+.5,y+.5,.5,.5).map(q=>proj(q[0],q[1],f[0]+.01)),'rgba(255,255,255,.55)')}
+function drawDoor3(x,y){fillP(sq(x,y,.006,-.02),'rgba(0,0,0,.35)');
+ prism(rc(x+.5,y+.5,.96,.96),0,1.05,'#8a5a2a','#4a2a10');
+ prism(rc(x+.5,y+.55,.6,.8),0,.9,'#3a2210','#241408');
+ const p=proj(x+.5,y+.95,.45);ctx.fillStyle='#ffd36a';ctx.beginPath();ctx.arc(p[0]+cam.zoom*.14,p[1],Math.max(2,cam.zoom*.05),0,6.283);ctx.fill();
+ const q=proj(x+.5,y+.5,1.15);ctx.fillStyle='rgba(255,226,140,'+(.6+.3*Math.sin(gt*2))+')';ctx.beginPath();ctx.arc(q[0],q[1],Math.max(2,cam.zoom*.08),0,6.283);ctx.fill()}
+
+/* ---- 出入り ---- */
+let inTown=null,doorBusy=false;
+function useDoor(){if(doorBusy||P.hp<=0)return;doorBusy=true;setTimeout(()=>{doorBusy=false},500);
+ if(G.interior)exitBuilding();else{const id=G.doors&&G.doors.get(idx(P.x,P.y));if(id)enterBuilding(id)}}
+function enterBuilding(id){const b=BLD[id];inTown={x:P.x,y:P.y+1};
+ moveCache=null;G=genInterior(id);G.floor=bfloor(id);G.turn=0;const n=G.w*G.h;G.V=new Uint8Array(n);G.E=new Uint8Array(n);G.nextEid=1000;
+ P.x=G.spawn.x;P.y=G.spawn.y;P.dx=P.x;P.dy=P.y;G.regionShown=-1;cam.x=P.x+.5;cam.y=P.y+.5;
+ FX.parts.length=0;FX.floats.length=0;path=null;updateFov();
+ P.flags.bvis=P.flags.bvis||{};P.flags.bvis[id]=1;P.cnt.bvis=Object.keys(P.flags.bvis).length;
+ toast(b.n,1500);sfx('move');netSendPos(true);dirty.mini=true;refreshHud();if(typeof checkQuestToast==='function')checkQuestToast()}
+function exitBuilding(){const id=G.interior,b=BLD[id];enterFloor(0,'field');
+ const x=b.x+(b.w>>1),y=b.y+b.h;P.x=x;P.y=y;P.dx=x;P.dy=y;cam.x=x+.5;cam.y=y+.5;moveCache=null;updateFov();netSendPos(true);dirty.mini=true;refreshHud()}
+const _stepTo=stepTo;stepTo=function(x,y){const r=_stepTo(x,y);
+ if(G.lobby&&tileAt(P.x,P.y)===TL.DOOR){path=null;setTimeout(()=>{if(G.lobby&&tileAt(P.x,P.y)===TL.DOOR&&!modalOpen&&!dialogOpen)useDoor()},160)}
+ return r};
+
+/* ---- 汎用 ---- */
+const ago=()=>Date.now();
+const matName=k=>MAT[k].n;
+const matLine=()=>Object.keys(MAT).filter(k=>P.mats[k]>0).map(k=>`<span style="color:${MAT[k].c}">${MAT[k].n}${P.mats[k]}</span>`).join('　')||'<span class="muted">素材なし</span>';
+const closeBtn='<div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-a="close">閉じる</button></div>';
+const gtxt=()=>`<span class="muted">所持 ${P.gold}G</span>`;
+const pickMat=(tmin,tmax)=>{const ks=Object.keys(MAT).filter(k=>MAT[k].t>=tmin&&MAT[k].t<=tmax);return ks[Math.floor(Math.random()*ks.length)]};
+const pickKind=()=>{const ks=Object.keys(KIND);return ks[Math.floor(Math.random()*ks.length)]};
+
+/* ---- 手配書(ギルド) ---- */
+const RANKS=[[0,'見習い'],[3,'銅等級'],[8,'銀等級'],[15,'金等級'],[25,'白金等級'],[40,'伝説級']];
+const rankOf=()=>{const n=P.flags.bdone||0;let r=RANKS[0];for(const x of RANKS)if(n>=x[0])r=x;return r[1]};
+function newBounty(){const f=Math.max(1,Math.min(P.deepest||1,30));
+ const ts=POOL.filter(p=>p[1]<=f&&!p[3]&&EN[p[0]]&&!EN[p[0]].dice).map(p=>p[0]);const t=ts[Math.floor(Math.random()*ts.length)]||'pawn';
+ const need=4+Math.floor(Math.random()*5),xp=EN[t].xp||3;
+ P.bounty={t,need,have:0,g:Math.round(need*(18+xp*4)*(1+f*.04)),m:pickMat(1,Math.min(4,1+Math.floor(f/4))),mn:1+Math.floor(need/3)}}
+const _kill3=killEnemy;killEnemy=function(e){const t=e.type,inl=G.lobby;_kill3(e);
+ if(!inl&&P.bounty&&t===P.bounty.t&&P.bounty.have<P.bounty.need){P.bounty.have++;addFloat(P.x,P.y-2,'手配 '+P.bounty.have+'/'+P.bounty.need,'#ffd36a');if(P.bounty.have>=P.bounty.need)toast('手配完了! ギルドで報酬を受け取ろう',2400)}};
+function bountyScreen(){const b=P.bounty;let h=`<h2>手配書掲示板　${gtxt()}</h2><p class="muted">ギルド等級: <b>${rankOf()}</b>（達成 ${P.flags.bdone||0} 件）</p>`;
+ if(!b)h+='<p>今は手配を受けていません。</p><div class="row"><button class="gold" data-a="bnew">新しい手配書を受ける</button></div>';
+ else{const ok=b.have>=b.need;h+=`<div class="card"><b>【手配】${EN[b.t].n}（${EN[b.t].ch}）を ${b.need} 体</b><small>進行 ${b.have}/${b.need}　報酬 ${b.g}G ＋ ${MAT[b.m].n}×${b.mn}</small><div class="row">${ok?'<button class="gold" data-a="bget">報酬を受け取る</button>':''}<button data-a="bdrop">破棄</button></div></div><p class="muted">迷宮・フィールドで倒した数が数えられます。</p>`}
+ return h+closeBtn}
+ACT.bnew=()=>{newBounty();sfx('get')};
+ACT.bdrop=()=>{P.bounty=null};
+ACT.bget=()=>{const b=P.bounty;if(!b||b.have<b.need)return;P.gold+=b.g;addMat(b.m,b.mn,true);P.flags.bdone=(P.flags.bdone||0)+1;P.cnt.bounty=P.flags.bdone;P.bounty=null;saveGame();sfx('lvl');toast('手配達成! +'+b.g+'G',1800)};
+
+/* ---- 魔力修行・写本(魔術塔) ---- */
+const mtCost=()=>2+Math.floor((P.mpBonus||0)/6);
+function mtrainScreen(){const c=mtCost(),can=(P.mats.mana||0)>=c&&(P.mpBonus||0)<40;
+ return`<h2>魔力修行　<span class="muted">${matLine()}</span></h2><p>魔石を捧げて、最大魔力を鍛えます。（現在の上乗せ +${P.mpBonus||0} / 40）</p><div class="card"><b>魔力修行　魔石×${c}</b><small>最大魔力 +2（積むほど必要な魔石が増える）</small><button data-a="mtr" ${can?'':'disabled'}>修行する</button></div>`+closeBtn}
+ACT.mtr=()=>{const c=mtCost();if((P.mats.mana||0)<c||(P.mpBonus||0)>=40)return;P.mats.mana-=c;P.mpBonus=(P.mpBonus||0)+2;P.mp=Math.min(maxMp(),P.mp+2);saveGame();sfx('lvl');toast('最大魔力 +2',1200)};
+const SCROLL_COST=400;
+function scribeScreen(){return`<h2>写本師の店　${gtxt()}</h2><p>白紙の魔導書に、魔術の写しを書き込みます。内容は運しだい。（魔法 ${P.spells.length}/${SPMAX()}）</p><div class="card"><b>元素の写本　${SCROLL_COST}G</b><small>テンプレート魔法を、威力を揺らして授かる。魔術台で自由に書き換え可能。</small><button data-a="scr" ${P.gold>=SCROLL_COST&&P.spells.length<SPMAX()?'':'disabled'}>買う</button></div>`+closeBtn}
+ACT.scr=()=>{if(P.gold<SCROLL_COST||P.spells.length>=SPMAX())return;P.gold-=SCROLL_COST;const t=JSON.parse(JSON.stringify(SPTPL[Math.floor(Math.random()*SPTPL.length)])),k=.8+Math.random()*.9;
+ for(const s of t.steps)if(typeof s.amt==='number')s.amt=Math.max(1,Math.round(s.amt*k));t.name=t.name+'・写本'+Math.round(k*10);P.spells.push(t);P.cnt.spellsMade=(P.cnt.spellsMade||0)+1;saveGame();sfx('lvl');toast('写本を入手: '+t.name,1800)};
+
+/* ---- 合成炉(鍛冶屋) ---- */
+function forgeGroups(){const g={};for(const it of P.bag){if(it.lv>=5)continue;const k=it.kind+':'+it.lv;(g[k]=g[k]||[]).push(it)}return Object.entries(g).filter(e=>e[1].length>=3)}
+const forgeCost=lv=>80*lv;
+function forgeScreen(){let h=`<h2>合成炉　${gtxt()}</h2><p>同じ種類・同じLvの駒を <b>3つ</b>（装備していないもの）炉にくべると、Lvが1つ上の駒になります。</p>`;
+ const gs=forgeGroups();
+ h+=gs.length?gs.map(([k,a])=>{const it=a[0],c=forgeCost(it.lv);return`<div class="card"><b>${KIND[it.kind].n} Lv${it.lv} ×${a.length}</b><small>→ Lv${it.lv+1}　費用 ${c}G</small><button data-a="fg" data-v="${k}" ${P.gold>=c?'':'disabled'}>3つ合成</button></div>`}).join(''):'<p class="muted">合成できる組がありません（同種・同Lvが3つ必要）。</p>';
+ return h+closeBtn}
+ACT.fg=k=>{const g=forgeGroups().find(e=>e[0]===k);if(!g)return;const it=g[1][0],c=forgeCost(it.lv);if(P.gold<c)return;P.gold-=c;
+ for(let i=0;i<3;i++){const j=P.bag.indexOf(g[1][i]);if(j>=0)P.bag.splice(j,1)}giveItem({kind:it.kind,lv:it.lv+1},true);P.cnt.fuse=(P.cnt.fuse||0)+1;saveGame();sfx('lvl');burst(P.x,P.y,'#ffb050',24,4)};
+
+/* ---- 駒クイズ(対局受付) ---- */
+async function quizTalk(w){
+ if(P.flags.quizAt&&ago()-P.flags.quizAt<8*60*1000){await vn(w,'おや、さっき挑戦したばかりじゃな。少し休んでから、また来なさい。',null);endTalk();return}
+ const c0=await vn(w,'駒の効果を3問、出題しよう。全問正解なら褒美が出るぞ。やってみるか？',['挑戦する','やめる']);if(c0!==0){endTalk();return}
+ const basic=['歩','香','桂','銀','金','角','飛'];let ok=0;
+ for(let q=0;q<3;q++){const k=basic[Math.floor(Math.random()*basic.length)];const wrong=basic.filter(x=>x!==k&&KIND[x].d!==KIND[k].d).sort(()=>Math.random()-.5).slice(0,2);
+  const opts=[k,...wrong].sort(()=>Math.random()-.5);const c=await vn(w,`第${q+1}問：『${KIND[k].n}』を装備すると得られる効果は？`,opts.map(o=>KIND[o].d));
+  if(opts[c]===k){ok++;await vn(w,'正解じゃ！',null,'smile')}else await vn(w,`惜しい。正解は「${KIND[k].d}」じゃ。`,null,'think')}
+ P.flags.quizAt=ago();
+ if(ok===3){const g=150+P.lv*10;P.gold+=g;addMat(pickMat(1,3),2,true);gainXp(10+P.lv*3);await vn(w,`全問正解とは見事！ 褒美に ${g}G と素材を授けよう。`,null,'smile')}
+ else if(ok>=1){const g=30*ok;P.gold+=g;await vn(w,`${ok}問正解。参加賞に ${g}G じゃ。`,null)}
+ else await vn(w,'まずは駒の勉強からじゃな。',null);
+ saveGame();endTalk()}
+
+/* ---- 工房の注文 ---- */
+function newOrder(){const ks=['歩','香','桂','銀','金','角','飛'],k=ks[Math.floor(Math.random()*ks.length)],lv=2+Math.floor(Math.random()*Math.min(3,1+Math.floor((P.deepest||1)/5)));
+ const price=(KIND[k].price||100);P.order={kind:k,lv,g:Math.round(price*(lv+1)*1.6),m:pickMat(Math.min(3,lv),Math.min(4,lv+1))}}
+async function orderTalk(w){if(!P.order)newOrder();const o=P.order;
+ const has=P.bag.find(it=>it.kind===o.kind&&it.lv>=o.lv);
+ const c=await vn(w,`今ある注文はこれだ。「${KIND[o.kind].n} Lv${o.lv}以上」を1つ納めてくれ。礼は ${o.g}G と ${MAT[o.m].n}だ。${has?'……おっ、持ってるじゃないか。':''}`,[has?'納品する':'まだ持っていない','別の注文にする','やめる']);
+ if(c===0&&has){const j=P.bag.indexOf(has);P.bag.splice(j,1);P.gold+=o.g;addMat(o.m,2,true);P.cnt.orders=(P.cnt.orders||0)+1;P.order=null;saveGame();sfx('lvl');await vn(w,'確かに受け取った。いい腕だ！',null,'smile')}
+ else if(c===1){newOrder();await vn(w,'よし、別の注文を用意しておく。',null)}
+ endTalk()}
+
+/* ---- 市場: くじ・素材売買 ---- */
+const LOTTO=[{n:'三等くじ',c:100,w:[[60,'mat',1,2],[30,'p',1],[9,'p',2],[1,'mat',3,4]]},
+ {n:'二等くじ',c:500,w:[[40,'mat',2,3],[25,'p',1],[25,'p',2],[9,'p',3],[1,'mat',4,5]]},
+ {n:'一等くじ',c:2000,w:[[30,'p',2],[40,'p',3],[20,'p',4],[5,'p',5],[5,'mat',4,5]]}];
+let lottoLast='';
+function lottoScreen(){return`<h2>駒くじ　${gtxt()}</h2><p class="muted">${matLine()}</p><div class="grid">${LOTTO.map((l,i)=>`<div class="card"><b>${l.n}　${l.c}G</b><small>${i===0?'素材か駒Lv1〜2':i===1?'駒Lv1〜3、いい素材も':'駒Lv2〜5が出る大当たりくじ'}</small><button data-a="lot" data-v="${i}" ${P.gold>=l.c?'':'disabled'}>引く</button></div>`).join('')}</div>${lottoLast?`<p><b>結果：</b>${lottoLast}</p>`:''}`+closeBtn}
+ACT.lot=v=>{const l=LOTTO[+v];if(!l||P.gold<l.c)return;P.gold-=l.c;let r=Math.random()*100,w=l.w[0];for(const x of l.w){r-=x[0];if(r<=0){w=x;break}}
+ if(w[1]==='mat'){const k=pickMat(w[2],w[3]),n=1+Math.floor(Math.random()*3);addMat(k,n,true);lottoLast=`<span style="color:${MAT[k].c}">${MAT[k].n}×${n}</span>`}
+ else{const it={kind:pickKind(),lv:w[2]};giveItem(it,true);lottoLast='駒「'+KIND[it.kind].n+' Lv'+it.lv+'」！'+(w[2]>=4?' 大当たり！':'')}
+ P.cnt.lotto=(P.cnt.lotto||0)+1;saveGame();sfx(w[2]>=3||w[1]==='mat'&&w[2]>=3?'lvl':'coin')};
+const matSell=k=>MAT[k].t*10,matBuy=k=>MAT[k].t*35;
+function buyerScreen(){return`<h2>素材屋　${gtxt()}</h2><div class="grid">${Object.keys(MAT).map(k=>`<div class="card"><b style="color:${MAT[k].c}">${MAT[k].n}</b><small>所持 ${P.mats[k]||0}　買値 ${matBuy(k)}G／売値 ${matSell(k)}G</small><div class="row"><button data-a="mbuy" data-v="${k}" ${P.gold>=matBuy(k)?'':'disabled'}>1つ買う</button><button data-a="msell" data-v="${k}" ${(P.mats[k]||0)>0?'':'disabled'}>1つ売る</button><button data-a="msella" data-v="${k}" ${(P.mats[k]||0)>0?'':'disabled'}>全部売る</button></div></div>`).join('')}</div>`+closeBtn}
+ACT.mbuy=k=>{if(!MAT[k]||P.gold<matBuy(k))return;P.gold-=matBuy(k);addMat(k,1,true);saveGame();sfx('coin')};
+ACT.msell=k=>{if(!MAT[k]||!(P.mats[k]>0))return;P.mats[k]--;P.gold+=matSell(k);saveGame();sfx('coin')};
+ACT.msella=k=>{if(!MAT[k]||!(P.mats[k]>0))return;P.gold+=matSell(k)*P.mats[k];P.mats[k]=0;saveGame();sfx('coin')};
+
+/* ---- 占い(装飾屋) ---- */
+const OMI=[[10,'大吉',{atk:3,def:2,spd:1}],[25,'中吉',{atk:2,def:1,spd:0}],[30,'小吉',{atk:1,def:1,spd:0}],[20,'末吉',{atk:0,def:1,spd:0}],[15,'凶',{atk:-1,def:0,spd:0}]];
+const _eq3=eq;eq=function(){const a=_eq3();if(P.omi&&P.omi.n>0){a.atk+=P.omi.atk||0;a.def+=P.omi.def||0;a.spd+=P.omi.spd||0}return a};
+const _enterFloor3=enterFloor;enterFloor=function(f,from){_enterFloor3(f,from);if(f>0&&P.omi){if(--P.omi.n<=0){P.omi=null;msg('おみくじの運が尽きた')}else msg('おみくじ「'+P.omi.nm+'」の効果あと'+P.omi.n+'階')}};
+async function fortuneTalk(w){const cost=40;
+ const c=await vn(w,`占い師の玉兎よ。${cost}Gでおみくじを引かせてあげる。結果は次の6階ぶん、あなたの攻撃・防御・速さに効くわ。${P.omi?'（今は「'+P.omi.nm+'」の効果が残っているけれど、引き直すと上書きよ）':''}`,['引く（'+cost+'G）','やめる']);
+ if(c===0){if(P.gold<cost){await vn(w,'お代が足りないみたい。',null)}else{P.gold-=cost;let r=Math.random()*100,o=OMI[0];for(const x of OMI){r-=x[0];if(r<=0){o=x;break}}
+  P.omi={nm:o[1],n:6,atk:o[2].atk,def:o[2].def,spd:o[2].spd};
+  const eff=o[1]==='凶'?'……凶。攻撃がわずかに鈍る。でも、気をつけていれば大丈夫。お守り代に魔石をひとつ。':`攻${o[2].atk>0?'+'+o[2].atk:o[2].atk} 防${o[2].def>0?'+'+o[2].def:o[2].def}${o[2].spd?' 速+'+o[2].spd:''} が6階ぶん。`;
+  if(o[1]==='凶')addMat('mana',1,true);saveGame();refreshHud();await vn(w,`結果は「${o[1]}」！ ${eff}`,null,o[1]==='凶'?'think':'smile')}}
+ endTalk()}
+
+/* ---- 宿屋: 休憩・噂・チンチロ ---- */
+const TIPS=['遺物は地下2階から、偶数階ごとに3つのうち1つを選べるのよ。','魔法は「条件→手順」を組み合わせると化けるわ。体力が低いときに自動で回復する魔法とか。','フィールドの敵は街のレベルに合わせて出るから、腕試しにちょうどいいわ。','重複した駒は工房でまとめて分解できるし、鍛冶屋の合成炉で3つ→Lv+1にもできるの。','パーティーを組むと、同じ階で倒した敵の経験値が仲間にも入るわよ。','広場のおみくじは、凶でも魔石がもらえるのよ。','手配書はギルドで受けられるわ。等級が上がると見栄えも上がるのよ。','市場のくじは、一等でLv5の駒が出ることもあるんですって。'];
+async function innTalk(w){const cost=15+P.lv*4;
+ while(true){const c=await vn(w,'いらっしゃい。ゆっくりしていってね。',[`休憩する（${cost}G：体力・魔力を全回復）`,'噂話を聞く','やめる']);
+  if(c===0){if(P.gold<cost)await vn(w,'あら、お代が足りないわ。',null);else{P.gold-=cost;P.hp=st().maxhp;P.mp=maxMp();saveGame();sfx('heal');toast('ぐっすり休んだ！',1500);refreshHud();await vn(w,'おはよう。すっかり元気ね。',null,'smile')}}
+  else if(c===1)await vn(w,TIPS[Math.floor(Math.random()*TIPS.length)],null,'smile');
+  else break}
+ endTalk()}
+const DC={bet:50,html:''};
+const DG='⚀⚁⚂⚃⚄⚅';
+function dcRole(d){const s=[...d].sort((a,b)=>a-b);
+ if(s[0]===s[2])return s[0]===1?{r:'ピンゾロ',v:100,m:5}:{r:'アラシ',v:90+s[0],m:3};
+ if(s[0]===4&&s[1]===5&&s[2]===6)return{r:'シゴロ',v:80,m:2};
+ if(s[0]===1&&s[1]===2&&s[2]===3)return{r:'ヒフミ',v:0,m:2};
+ if(s[0]===s[1])return{r:s[2]+'の目',v:10+s[2],m:1};if(s[1]===s[2])return{r:s[0]+'の目',v:10+s[0],m:1};
+ return{r:'目なし',v:5,m:1,none:1}}
+function dcRoll(){const log=[];let role;for(let i=0;i<3;i++){const d=[1,2,3].map(()=>1+Math.floor(Math.random()*6));role=dcRole(d);log.push({d,role});if(!role.none)break}return{log,role}}
+const dcView=r=>r.log.map(x=>`<span style="font-size:26px;letter-spacing:2px">${x.d.map(n=>DG[n-1]).join('')}</span> ${x.role.r}`).join('<br>');
+function diceScreen(){const bets=[50,200,500,1000];
+ return`<h2>チンチロ　${gtxt()}</h2><p>3つのサイコロで親と勝負。最大3回まで振り直せます。役は強い順に <b>ピンゾロ（5倍）＞アラシ（3倍）＞シゴロ（2倍）＞目（6〜1）＞目なし＞ヒフミ（負けは2倍）</b>。</p>
+ <div class="row">賭け金: ${bets.map(b=>`<button class="${DC.bet===b?'gold':''}" data-a="dcbet" data-v="${b}">${b}G</button>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><button class="gold" data-a="dcgo" ${P.gold>=DC.bet?'':'disabled'}>勝負する</button></div>${DC.html}`+closeBtn}
+ACT.dcbet=v=>{DC.bet=+v};
+ACT.dcgo=()=>{if(P.gold<DC.bet)return;const b=DC.bet,me=dcRoll(),dl=dcRoll();let out,d=0;
+ if(me.role.v>dl.role.v){d=b*me.role.m;out=`<b style="color:#7dff9a">勝ち！ +${d}G</b>`}
+ else if(me.role.v<dl.role.v){d=-b*(me.role.r==='ヒフミ'?2:me.role.none?1:dl.role.m);out=`<b style="color:#ff8a7a">負け… ${d}G</b>`}
+ else out='<b>引き分け</b>';
+ d=Math.max(d,-P.gold);P.gold+=d;P.cnt.dice=(P.cnt.dice||0)+1;saveGame();sfx(d>0?'lvl':d<0?'hit':'coin');
+ DC.html=`<div class="card" style="margin-top:10px"><b>あなた</b><br>${dcView(me)}<br><b>親</b><br>${dcView(dl)}<br>${out}</div>`};
+async function diceTalk(w){DC.html='';await vn(w,'へっへ、勝負するかい？ 負けても命までは取らねえよ。賭けるのはゴールドだけだ。',null,'smile');endTalk();screen(diceScreen,'dice')}
+
+/* ---- NPC会話の振り分け ---- */
+const _talkTo=talkTo;talkTo=async function(n){
+ if(dialogOpen||modalOpen)return;if(!NPCI[n.id])return _talkTo(n);const w=NPCH[n.id];path=null;
+ if(n.id==='bounty'){await vn(w,'ギルドの手配書だ。討伐数をこなせば報酬が出る。',null);endTalk();screen(bountyScreen,'bounty')}
+ else if(n.id==='mtrain'){await vn(w,'魔石を捧げるなら、あなたの器を広げてあげましょう。',null,'think');endTalk();screen(mtrainScreen,'mtrain')}
+ else if(n.id==='scribe'){await vn(w,'写本は一点もの。何が書き込まれるかは、開けてのお楽しみ。',null,'think');endTalk();screen(scribeScreen,'scribe')}
+ else if(n.id==='forge'){await vn(w,'同じ駒を3つ持ってこい。炉で一つ上の駒に鍛え直してやる。',null,'think');endTalk();screen(forgeScreen,'forge')}
+ else if(n.id==='quiz')await quizTalk(w);
+ else if(n.id==='order')await orderTalk(w);
+ else if(n.id==='lotto'){await vn(w,'さあ一枚どうだい！ 一等はLv5の駒だよ！',null,'smile');endTalk();screen(lottoScreen,'lotto')}
+ else if(n.id==='buyer'){await vn(w,'素材なら何でも買うし、何でも売るよ。',null,'smile');endTalk();screen(buyerScreen,'buyer')}
+ else if(n.id==='fortune')await fortuneTalk(w);
+ else if(n.id==='innk')await innTalk(w);
+ else if(n.id==='dice')await diceTalk(w);
+ endTalk()};
+
+/* ---- クエスト ---- */
+SQ.push({id:'s_bld',t:'街の建物をすべて訪れる（8か所）',v:c=>c.bvis||0,tg:8,rw:{g:300,m:{wood:4,iron:2}}},
+ {id:'s_bnt',t:'ギルドの手配を3件達成する',v:c=>c.bounty||0,tg:3,rw:{g:500,m:{silver:2}}},
+ {id:'s_fuse',t:'合成炉で駒を3回合成する',v:c=>c.fuse||0,tg:3,rw:{g:400,m:{gold:1}}},
+ {id:'s_lot',t:'くじを5回引く',v:c=>c.lotto||0,tg:5,rw:{g:200,m:{mana:2}}});
+QUESTS.push(...SQ.slice(-4));
+
 </script>
 <script>boot()</script>
 </body></html>
